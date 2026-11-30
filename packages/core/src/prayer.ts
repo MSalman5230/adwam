@@ -5,6 +5,7 @@ import {
   Madhab,
   PolarCircleResolution,
   PrayerTimes as AdhanPrayerTimes,
+  SunnahTimes,
 } from 'adhan';
 
 import {
@@ -49,8 +50,9 @@ export type PrayerSettings = Readonly<{
   jumuah?: Jumuah;
 }>;
 
+/** `midnight` is the middle of the night, halfway from Maghrib to the next Fajr. It isn't 12 am. */
 export type PrayerAnchor =
-  'fajr' | 'sunrise' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha';
+  'fajr' | 'sunrise' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha' | 'midnight';
 export type PrayerTimes = Readonly<Record<PrayerAnchor, number>>;
 export const dailyAnchors = [
   'fajr',
@@ -123,5 +125,12 @@ export function prayerTimes(
     asr: value('asr'),
     maghrib: value('maghrib'),
     isha: value('isha'),
+    midnight: middleOfTheNight(calculated),
   };
+}
+
+/** adhan's middle of the night, from this Maghrib to the next Fajr. NaN when adhan can't place it. */
+function middleOfTheNight(times: AdhanPrayerTimes): number {
+  const instant = new SunnahTimes(times).middleOfTheNight.getTime();
+  return Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
 }

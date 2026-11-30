@@ -192,7 +192,7 @@ Phones keep users' data under these, so snapshot tests guard them, and changing 
 
 - **Sunnah IDs,** lowercase with hyphens, such as `friday-prep`. The built-in prayer-time reminder uses `prayers`, with the occurrence keys `fajr`, `dhuhr`, `asr`, `maghrib` and `isha`.
 - **Tick keys:** `<sunnah id>[.<occurrence key>]:<scope>`. The scope is the ISO date for a daily tick, a Hijri year and month such as `1448-6` for a tick once per Hijri month, or a Hijri year such as `1448` for a tick once per year. Fasts are logged by ISO date instead.
-- **Notification IDs:** `<tick key>|<push key>`, with `|later` added for a Later copy.
+- **Notification IDs:** `<tick key>|<push key>`, with `|later` added for a Later copy. A push with no key uses `main`. The prayer-time reminder's second push, before each prayer's time ends, uses `ending`.
 - **Android channel IDs:** `weekly`, `monthly`, `yearly`, `weather`, `daily`, `corrections` and `corrections-silent`. `daily` is the Prayer times channel. Their names can change; their IDs can't.
 - **RPC names** end in `_v1`.
 - **Saved stores** carry a version number and migrations.
@@ -224,7 +224,7 @@ The prototype is the design reference, but the app keeps these settled choices w
 | Report a problem | GitHub issue form only, until the owner sets up an email address. |
 | Delete my data | In a Privacy sheet in Settings, with a confirmation. |
 | Times | Follow the phone's 12- or 24-hour setting, with "1:30 pm" style for 12-hour. |
-| Prayer-time reminders | Optional Push, In-app or Off, asked in setup and Off until chosen. A card for each prayer with a Done tick, and a push as it begins. They follow the prayer settings and may notify in quiet hours unless held. |
+| Prayer-time reminders | Optional Push, In-app or Off, asked in setup and Off until chosen. A card for each prayer with a Done tick, a push as it begins, and another 15 minutes before its time ends if it isn't done. Each time runs to the next prayer, to sunrise for Fajr, and to the middle of the night for ʿIshāʾ (adhan's `middleOfTheNight`). Prayer pushes stay until Done or the time ends, and on Android one swiped away comes back, on its usual channel. They follow the prayer settings and may notify in quiet hours unless held. Approved by the owner on 30 November 2026. |
 | Qurʾan translation | Quran.com's default English, Dr. Mustafa Khattab's The Clear Quran. |
 
 ## CI workflows

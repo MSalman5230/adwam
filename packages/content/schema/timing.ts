@@ -5,6 +5,10 @@ export const wording = z
   .string()
   .min(1)
   .refine((value) => value.trim().length > 0);
+/**
+ * `midnight` is the middle of the night: halfway from Maghrib to the next Fajr, as adhan's
+ * `SunnahTimes` gives it. It isn't 12 am.
+ */
 export const prayerAnchor = z.enum([
   'fajr',
   'sunrise',
@@ -13,6 +17,7 @@ export const prayerAnchor = z.enum([
   'asr',
   'maghrib',
   'isha',
+  'midnight',
 ]);
 export const hijriMonth = z.enum([
   'muharram',
@@ -128,7 +133,8 @@ export const timePoint: z.ZodType<TimePoint> = z.lazy(() =>
 
 const window = z.union([
   z.enum(['fast', 'hijri-day', 'night', 'daytime']),
-  z.strictObject({ from: timePoint, to: timePoint }),
+  // `fallbackTo` ends the window when `to` doesn't come after `from`.
+  z.strictObject({ from: timePoint, to: timePoint, fallbackTo: timePoint.optional() }),
 ]);
 const startAnchor = z.enum([
   'time',
@@ -210,6 +216,15 @@ export const occurrenceSchema = z.strictObject({
       buttons: z
         .array(z.enum(['done', 'later']))
         .max(2)
+        .optional(),
+      // A second push, `before` the window ends, unless the occurrence is done by then.
+      followUp: z
+        .strictObject({
+          key: id,
+          before: duration,
+          title: wording,
+          body: wording,
+        })
         .optional(),
     })
     .optional(),

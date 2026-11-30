@@ -96,7 +96,7 @@ Rules for this package:
 
 | Module | What it does | Prototype code it replaces |
 |---|---|---|
-| `prayer` | The five prayers and sunrise, for each calculation method and ʿAṣr rule, with high-latitude rules | `PT.compute`, replaced by adhan-js |
+| `prayer` | The five prayers, sunrise and the middle of the night, for each calculation method and ʿAṣr rule, with high-latitude rules | `PT.compute`, replaced by adhan-js |
 | `hijri` | Umm al-Qura and tabular months, the ±1 shift, accepted corrections, the day turning at Maghrib | `hijriRaw`, `hijriOf`, `effHijri` |
 | `day` | Prayer times and the Hijri date for a calendar date in a time zone | `dayInfo` |
 | `rules` | Each item's level, the pause, whether a push is allowed, the fasting rules | `level`, `paused`, `pushAllowed`, `visibleOcc`, `fastingAllowed` |
@@ -104,7 +104,7 @@ Rules for this package:
 | `views` | The data behind Today, Upcoming and the detail screen, including banners and notices | `todayState`, `bannerData`, `notices`, `upcomingRows`, `nextOccurrence` |
 | `labels` | Phrases such as "until Maghrib" and "Reminder tomorrow after ʿIshāʾ" | `activeMeta`, `comingLabel`, `nextSentence`, `relDay` |
 | `presets` | The Recommended and In-app only presets, and the push estimate | `pushEstimate`, `presetOf`, `applyPreset` |
-| `prayer-reminders` | The optional prayer-time reminder: a card and a push for each of the five prayers, built from the prayer times rather than a content file. The app passes in its wording. | New |
+| `prayer-reminders` | The optional prayer-time reminder: a card and a push for each of the five prayers, and a second push 15 minutes before its time ends if it isn't done. Built from the prayer times rather than a content file. The app passes in its wording. | New |
 | `notifications` | The list of local notifications to schedule: time, channel, text, actions, quiet hours, limits, the combined Friday push | `notifFor`, `pushesBetween`, plus the quiet-hours rules the prototype only fakes |
 | `eclipses` | Eclipses visible from a place, with start times | New, built on astronomy-engine |
 | `weather` | Turns a forecast into events, and decides each install's push | New, used by the server |
@@ -135,6 +135,7 @@ Rules for this package:
 | State | Zustand | Small, and works outside React, which the background task and notification buttons need. |
 | Storage | MMKV | Reads are instant, so Today draws from saved state without a loading flash. It also works in background tasks. |
 | Notifications | expo-notifications | Scheduled local notifications, Android channels, notification buttons and Expo push tokens. |
+| Prayer pushes that stay | `modules/adwam-notifications`, a local Expo module | Android code only. It registers Adwam's subclass of expo-notifications' receiver, at a higher priority than Expo's, so Expo hands it its work. It sets Android's timeout from `keepUntil`, and shows a prayer push again when it's swiped away. It needs no permission. |
 | Background work | expo-background-task | Regular rescheduling and refreshing, using Android's WorkManager. |
 | Location | expo-location, approximate only | Prayer times need only city precision, and approximate location is easier to justify for privacy. |
 | Bottom sheets | @gorhom/bottom-sheet | Matches the prototype's sheets: a handle, a rounded top, a dimmed background, at most 88% of the screen height. |
@@ -192,9 +193,12 @@ Details:
 
 - **How far ahead:** 60 days on Android, at most about 150 notifications. On iOS, at most 60 waiting at once, leaving room for Later. A user who doesn't open the app for a month still gets reminders.
 - **Prayer times** come five a day, so they're planned 14 days ahead on Android, outside the 150, and 3 days ahead on iOS, inside the 60. The background task tops them up. Their times come from the same settings as everything else, so a new calculation method, ʿAṣr rule or place gives new times, and `syncSchedule()` replaces each prayer push whose time changed.
+- **Each prayer's time** runs to the next prayer, to sunrise for Fajr, and to the middle of the night for ʿIshāʾ. The middle of the night is adhan's `SunnahTimes.middleOfTheNight`, halfway from Maghrib to the next Fajr. Far north in summer, ʿIshāʾ can begin after it, and then ʿIshāʾ runs to Fajr.
+- **A second prayer push** comes 15 minutes before the prayer's time ends, with only a Done button, if the prayer isn't done. It's skipped when it would come less than 15 minutes after the first push, which happens when a prayer's time lasts under 30 minutes or quiet hours hold both. Later never lands after it.
+- **Prayer pushes stay until Done.** On Android they're ongoing notifications: they can't be swiped away on the lock screen, Clear all leaves them, and opening the app from one keeps it. Since Android 14, users can swipe ongoing notifications away on an unlocked phone. Adwam's notification receiver then shows the push again after 3 seconds, on the same channel, so it alerts again. Each push carries `keepUntil`, and Android removes it then: the first push when its second push arrives, the second when the prayer's time ends. Approximate alarms can fire up to an hour late, so a prayer push that arrives after its `keepUntil` isn't shown. `syncSchedule()` also removes delivered prayer pushes that are done, past their time, or no longer wanted. That covers a tick on Today and a change to the prayer-time reminder.
 - **Approximate timing,** with no exact-alarm permission. A build check fails if `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` gets into the app's permissions.
 - **Android channels:** Weekly, Monthly, Yearly, Weather and eclipses, Prayer times, Date corrections, and a silent Date corrections channel for quiet hours.
-- **Buttons:** Done ticks the item and reschedules. Later sends the push once more an hour later, if its window is still open.
+- **Buttons:** Done ticks the item, removes its notifications and reschedules. Later sends the push once more an hour later, if its window is still open.
 - **Quiet hours** follow the screen story. A push about something tonight or tomorrow moves earlier. A push about something already under way moves later. Weather pushes are dropped. Eclipses notify only if the user allows it. Prayer-time pushes notify unless the user holds them.
 - **Tapping** a push opens the item's detail screen. The combined Friday push opens Today.
 - **Huawei phones without Google services** can't receive server pushes. Their local reminders still work.

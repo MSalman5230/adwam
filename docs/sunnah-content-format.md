@@ -104,10 +104,11 @@ Each occurrence says which days it falls on, when its card shows, and when it pu
 | Field | Values | Example |
 |---|---|---|
 | `on` | Which days: a weekday, a Hijri date or range, the last day of a month, a weather event or an eclipse | `{ weekday: [mon, thu] }`, `{ hijri: { month: ramadan, day: 20-last } }`, `{ weather: rain-start }` |
-| A time point | A prayer (`fajr`, `sunrise`, `dhuhr`, `jumuah`, `asr`, `maghrib`, `isha`), moved by `plus` or `minus` and by `day` | `{ prayer: isha, plus: 15m, day: -1 }` |
+| A time point | A prayer (`fajr`, `sunrise`, `dhuhr`, `jumuah`, `asr`, `maghrib`, `isha`), or `midnight`, the middle of the night from Maghrib to the next Fajr rather than 12 am. Moved by `plus` or `minus` and by `day`. | `{ prayer: isha, plus: 15m, day: -1 }` |
 | `latest`, `earliest` | The later or earlier of two time points | `{ latest: [{ prayer: asr }, { prayer: jumuah, plus: 90m }] }` |
-| `window` | When the card shows. Either `from` and `to` time points, or a preset. | `fast`, `hijri-day`, `night` |
+| `window` | When the card shows. Either `from` and `to` time points, or a preset. `fallbackTo` is the end to use when `to` doesn't come after `from`. | `fast`, `hijri-day`, `night` |
 | `push` | When to notify, and its title, body and buttons | as in the example |
+| `push.followUp` | A second push `before` the window ends, with a Done button, sent only if the occurrence isn't done. Its `key` is part of the notification ID, so it can't change once released. It's dropped if it would come less than 15 minutes after the first push. | `{ key: ending, before: 15m, title: …, body: … }` |
 | `check` | The tick: `done`, `fast`, or none | `done` |
 | `card`, `upcoming` | Set to `false` to leave the occurrence off Today or Upcoming | `card: false` |
 | `banner` | A season banner, with a rank so the most specific one wins | `{ title: The last ten nights, rank: 1 }` |

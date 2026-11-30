@@ -20,6 +20,12 @@ export type PlannedNotification = Readonly<{
   buttons: readonly Button[];
   link: string;
   doneKey?: string;
+  /**
+   * Set for prayer-time pushes: the notification stays until the user taps Done or this instant
+   * passes. On Android it can't be swiped away on the lock screen or cleared with Clear all, and
+   * it comes back if it's swiped away.
+   */
+  keepUntil?: number;
   hash: string;
 }>;
 
@@ -30,6 +36,10 @@ const months = [
 ] as const;
 
 type Candidate = { occurrence: Occurrence; push: OccurrencePush; combined?: boolean };
+
+const laterSuffix = '|later';
+/** A follow-up comes only if it's at least this long after the occurrence's own push. */
+const followUpGap = 15 * MINUTE_MS;
 
 /** Other reminders are planned 60 days ahead, and at most this many wait on Android at once. */
 const androidLimit = 150;
@@ -87,6 +97,30 @@ function scheduledAt(candidate: Candidate, state: ReminderState): number | undef
   return quiet.end < occurrence.end ? quiet.end : undefined;
 }
 
+/** The follow-up push of a candidate, as a candidate of its own with only a Done button. */
+function followUpOf({ occurrence, push }: Candidate): Candidate | undefined {
+  if (!push.followUp) return;
+  const { key, at, title, body } = push.followUp;
+  return { occurrence, push: { ...push, key, at, title, body, buttons: ['done'], combined: undefined, followUp: undefined } };
+}
+
+/**
+ * When the follow-up comes, after quiet hours. It's dropped if it would come less than
+ * `followUpGap` after the candidate's own push, or after the occurrence ends.
+ */
+function followUpAt(candidate: Candidate, state: ReminderState): number | undefined {
+  const followUp = followUpOf(candidate);
+  const at = followUp && scheduledAt(followUp, state);
+  if (at === undefined || at >= candidate.occurrence.end) return;
+  return at - (scheduledAt(candidate, state) ?? candidate.push.at) >= followUpGap ? at : undefined;
+}
+
+/** Prayer-time pushes stay until Done. The first one leaves when its follow-up comes. */
+function keepUntil(candidate: Candidate, state: ReminderState, followUp = false): number | undefined {
+  if (candidate.push.group !== 'daily') return;
+  return (followUp ? undefined : followUpAt(candidate, state)) ?? candidate.occurrence.end;
+}
+
 function contentHash(content: Omit<PlannedNotification, 'hash' | 'at'>): string {
   const serialized = JSON.stringify(content);
   let hash = 0x811c9dc5;
@@ -94,7 +128,7 @@ function contentHash(content: Omit<PlannedNotification, 'hash' | 'at'>): string 
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-function notification(candidate: Candidate, at: number, later = false): PlannedNotification {
+function notification(candidate: Candidate, at: number, later = false, keep?: number): PlannedNotification {
   const { occurrence, push, combined } = candidate;
   const copy = combined && push.combined ? push.combined : push;
   const done = !combined && occurrence.definition.check === 'done' && (!push.buttons || push.buttons.includes('done'));
@@ -103,13 +137,14 @@ function notification(candidate: Candidate, at: number, later = false): PlannedN
   if (!later && (!push.buttons || push.buttons.includes('later'))) buttons.push('later');
   const month = months[occurrence.hijri.month - 1] ?? String(occurrence.hijri.month);
   const content = {
-    id: `${baseId(push)}${later ? '|later' : ''}`,
+    id: `${baseId(push)}${later ? laterSuffix : ''}`,
     channel: push.group === 'disputed' ? 'yearly' as const : push.group,
     title: copy.title.replaceAll('{{month}}', month),
     body: copy.body.replaceAll('{{month}}', month),
     buttons,
     link: combined ? '/today' : `/item/${push.item}?date=${occurrence.date}&occurrenceKey=${encodeURIComponent(occurrence.key)}`,
     doneKey: done ? occurrence.tickKey : undefined,
+    keepUntil: keep,
   };
   return { ...content, at, hash: contentHash(content) };
 }
@@ -123,10 +158,17 @@ export function planNotifications(now: number, state: NotificationState): Planne
   const prayersThrough = localToMs(isoAdd(date, ios ? prayerDays.ios : prayerDays.android), min, timeZone);
   const local = withEclipses(state, date, 61);
   const plan = combineFridays(collect(date, -1, 61, local)).flatMap((candidate) => {
-    const at = scheduledAt(candidate, state);
     const until = candidate.push.group === 'daily' ? prayersThrough : through;
-    if (at === undefined || at <= now || at >= until || at >= candidate.occurrence.end) return [];
-    return [notification(candidate, at)];
+    const due = (at: number | undefined): at is number => at !== undefined && at > now && at < until;
+    const pushes: PlannedNotification[] = [];
+    const at = scheduledAt(candidate, state);
+    if (due(at) && at < candidate.occurrence.end) pushes.push(notification(candidate, at, false, keepUntil(candidate, state)));
+    const followUp = followUpOf(candidate);
+    const followUpTime = followUpAt(candidate, state);
+    if (followUp && due(followUpTime)) {
+      pushes.push(notification(followUp, followUpTime, false, keepUntil(candidate, state, true)));
+    }
+    return pushes;
   }).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id, 'en'));
 
   const seen = new Set<string>();
@@ -147,7 +189,7 @@ export function planNotifications(now: number, state: NotificationState): Planne
 }
 
 export function laterFor(id: string, now: number, state: NotificationState): PlannedNotification | undefined {
-  if (state.preferences.notifications !== 'granted' || id.endsWith('|later')) return;
+  if (state.preferences.notifications !== 'granted' || id.endsWith(laterSuffix)) return;
   const { timeZone } = state.calendar.place;
   const { iso: date } = civil(now, timeZone);
   const local = withEclipses(state, date, 2);
@@ -157,6 +199,26 @@ export function laterFor(id: string, now: number, state: NotificationState): Pla
   if (originallyScheduled === undefined || originallyScheduled > now) return;
   const at = now + 60 * MINUTE_MS;
   if (at < found.occurrence.start || at >= found.occurrence.end) return;
+  // The follow-up reminds them before the time ends, so Later doesn't come after it.
+  const followUp = followUpAt(found, state);
+  if (followUp !== undefined && at >= followUp) return;
   if (quietInterval(at, timeZone, state.preferences.quietHours) && !notifiesInQuietHours(found, state.preferences)) return;
-  return notification(found, at, true);
+  return notification(found, at, true, keepUntil(found, state));
+}
+
+/**
+ * Whether a delivered notification that stays until Done should still show at `now`. It goes
+ * once it's done, its time has passed, or its reminder no longer pushes.
+ */
+export function keepShowing(id: string, now: number, state: NotificationState): boolean {
+  if (state.preferences.notifications !== 'granted') return false;
+  const { iso: date } = civil(now, state.calendar.place.timeZone);
+  const base = id.endsWith(laterSuffix) ? id.slice(0, -laterSuffix.length) : id;
+  for (const candidate of combineFridays(collect(date, -1, 1, withEclipses(state, date, 2)))) {
+    const followUp = followUpOf(candidate);
+    const until = baseId(candidate.push) === base ? keepUntil(candidate, state)
+      : followUp && baseId(followUp.push) === base ? keepUntil(candidate, state, true) : undefined;
+    if (until !== undefined) return now < until;
+  }
+  return false;
 }

@@ -925,9 +925,9 @@ const ITEMS = {
   /* Prayer times: built into the app, not read from a content file, so it has no sources */
   prayers: {group:'daily', name:'Prayer times', tier:'push', def:'off',
     short:'Mark it done once you’ve prayed.',
-    what:['A card on Today as each of the five daily prayers begins, so you can mark it done once you’ve prayed. Each card stays until the next prayer time, or until sunrise for Fajr.'],
+    what:['A card on Today as each of the five daily prayers begins, so you can mark it done once you’ve prayed. Each card stays until the next prayer time, until sunrise for Fajr, and until the middle of the night for ʿIshāʾ.'],
     when:'Every day, at each prayer time. The times follow your location and prayer settings.',
-    pushNote:'A push as each prayer time begins.',
+    pushNote:'A push as each prayer time begins, and another 15 minutes before its time ends if you haven’t marked it done. Each stays until you tap Done or the time ends.',
     sources:[]},
 };
 const GROUPS = [
@@ -1099,9 +1099,12 @@ function occsForDay(iso) {
   if (hm === 12 && hd === 10) add({item: 'eidAdha', title: 'Eid al-Aḍḥā', start: t.fajr, end: t.dhuhr, push: t.fajr + 20 * MIN, pushAnchor: 'after Fajr', startAnchor: 'after Fajr', noFast: true, check: 'done'});
   if (hm === 12 && hd >= 9 && hd <= 13) add({item: 'takbir', title: 'Takbīr after prayers', start: hd === 9 ? t.fajr : P.t.maghrib, end: hd === 13 ? t.asr + 30 * MIN : t.isha + 60 * MIN, series: `takbir:${hy}`, startAnchor: 'from Fajr', key: 'takbir:' + iso});
   if (hm === 12 && hd >= 11 && hd <= 13) add({item: 'takbir', title: 'Days of Tashrīq', start: P.t.maghrib, end: t.maghrib, series: `tashriq:${hy}`, noFast: true, kind: 'marker', key: 'tashriq:' + iso});
-  /* prayer times: each card lasts until the next prayer time, or until sunrise for Fajr */
-  for (const [k, title, end, endAnchor] of [['fajr', 'Fajr', t.sunrise, 'sunrise'], ['dhuhr', 'Ẓuhr', t.asr, 'ʿAṣr'], ['asr', 'ʿAṣr', t.maghrib, 'Maghrib'], ['maghrib', 'Maghrib', t.isha, 'ʿIshāʾ'], ['isha', 'ʿIshāʾ', N.t.fajr, 'Fajr']]) {
-    add({item: 'prayers', title, start: t[k], end, push: t[k], startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
+  /* prayer times: each card lasts until the next prayer time, until sunrise for Fajr, and until the middle of the night
+     (halfway from Maghrib to Fajr) for ʿIshāʾ. Far north in summer ʿIshāʾ can begin after that, and then it lasts until Fajr.
+     A second push, "again", comes 15 minutes before the end if the prayer isn't done. */
+  const midnight = Math.round((t.maghrib + (N.t.fajr - t.maghrib) / 2) / MIN) * MIN;
+  for (const [k, title, end, endAnchor] of [['fajr', 'Fajr', t.sunrise, 'sunrise'], ['dhuhr', 'Ẓuhr', t.asr, 'ʿAṣr'], ['asr', 'ʿAṣr', t.maghrib, 'Maghrib'], ['maghrib', 'Maghrib', t.isha, 'ʿIshāʾ'], ['isha', 'ʿIshāʾ', midnight > t.isha ? midnight : N.t.fajr, null]]) {
+    add({item: 'prayers', title, start: t[k], end, push: t[k], again: end - 15 * MIN, startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
   }
   return (C.occ[iso] = out);
 }
@@ -1566,7 +1569,7 @@ function renderReminders() {
       ${p === 'custom' ? `<div class="custom"><span class="cap" style="margin:0">Custom choices</span><button class="btn text" data-act="preset" data-v="recommended">${I('restart_alt')}Reset</button></div>` : ''}
     </div>
     <section class="prayers"><div class="t" data-act="open" data-item="prayers" role="button" tabindex="0">Prayer times${I('chevron_right')}</div>
-      <div class="s" aria-live="polite">${{push: 'A push and a card on Today as each of the five prayers begins', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
+      <div class="s" aria-live="polite">${{push: 'A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
       ${seg(reminderOpts('prayers'), lp, 'choice', 'data-item="prayers"')}</section>
     <div class="pause"><div class="top"><div class="tx"><div class="t">Pause fasting reminders</div><div class="s">${pauseOn ? (S.pause.until ? 'Paused until ' + fmtLong(S.pause.until) : 'Paused until you turn it off') : 'For illness, travel or any reason. No questions.'}</div></div>${sw(pauseOn, 'pausesw')}</div>
       ${pauseOn ? `<div class="chips">${[[3, '3 days'], [7, '7 days'], [14, '14 days'], [0, 'Until I turn it off']].map(([d, l]) => { const on = d ? S.pause.days === d : !S.pause.until; return `<button class="chip ${on ? 'on' : ''}" data-act="pausefor" data-v="${d}">${on ? I('check') : ''}${l}</button>`; }).join('')}</div>` : ''}</div>
@@ -1621,7 +1624,7 @@ function renderSetup() {
     body = `<div class="over" style="margin-top:20px">Step 3 of 5</div><h1 class="setup-h">Remind you at prayer times?</h1><p class="setup-p">Adwam can tell you as each of the five prayers begins in ${esc(city().name)}, and you can mark each one done on Today.</p>
       ${dayLine(dayInfo(S.date))}<p class="cap" style="margin-top:14px">Times use ${METHODS[S.method].short}. If you change the method in Settings, the reminders follow it.</p>
       <div role="radiogroup" aria-label="Remind you at prayer times?" style="margin-top:4px">
-      ${opt('push', 'Push', 'A push as each prayer begins, and a card on Today.', `${I('notifications')}5 pushes a day`)}
+      ${opt('push', 'Push', 'A push as each prayer begins, another 15 minutes before it ends if it isn’t done, and a card on Today.', `${I('notifications')}5 to 10 pushes a day`)}
       ${opt('inapp', 'In-app', 'A card on Today as each prayer begins. No pushes.')}
       ${opt('off', 'Off', 'No prayer-time reminders. You can turn them on later in Reminders.')}</div>`;
     actions = `<button class="btn filled" data-act="next">Continue</button>`;
@@ -1640,7 +1643,7 @@ function renderSetup() {
       : `So we can tell you as each of the five prayers begins. They can come during your quiet hours, ${quiet}, unless you hold them in Settings.`;
     body = `<div class="over" style="margin-top:20px">Step 5 of 5</div><h1 class="setup-h">Allow notifications?</h1><p class="setup-p">${lead}</p>
       <div class="notif-preview"><div class="lbl">A reminder looks like this</div>${notifCardHTML(others ? {title: 'Tomorrow is Monday, a Sunnah fast', body: 'Deeds are presented on Mondays and Thursdays.', when: 'Sun 6:02 pm', actions: ['Later']} : {title: 'Time for Maghrib', body: 'Mark it done once you’ve prayed.', when: 'Sun 6:02 pm', actions: ['Done', 'Later']}, true)}</div>
-      <div class="promise" style="margin-top:14px">${prayers ? `<div>${I('schedule')}<span><b>Prayer times</b><span class="d">As each of the five prayers begins, even in quiet hours.</span></span></div>` : ''}
+      <div class="promise" style="margin-top:14px">${prayers ? `<div>${I('schedule')}<span><b>Prayer times</b><span class="d">As each of the five prayers begins, and 15 minutes before it ends if it isn’t done, even in quiet hours.</span></span></div>` : ''}
       ${others ? `<div>${I('event')}<span><b>Fasts</b><span class="d">The evening before, after ʿIshāʾ.</span></span></div>
       <div>${I('mosque')}<span><b>Friday</b><span class="d">About 2 hours before Jumuʿah, and near Maghrib.</span></span></div>
       <div>${I('rainy')}<span><b>Weather</b><span class="d">Only the first rain after a dry week, at most once a day.</span></span></div>` : ''}</div>`;
@@ -1683,7 +1686,8 @@ function notifFor(o, now) {
     case 'lastHour': return Object.assign(base, {title: 'Last hour of Friday', body: 'About 45 minutes to Maghrib. Spend it in duʿāʾ.', actions: ['Done', 'Later']});
     case 'rain': return Object.assign(base, {title: 'Rain is likely starting in your area', body: 'Say: Allāhumma ṣayyiban nāfiʿan.', actions: ['Done', 'Later']});
     case 'lastTen': return Object.assign(base, {title: 'The last ten nights have begun', body: 'Seek Laylat al-Qadr every night until Ramadan ends.', actions: ['Later']});
-    case 'prayers': return Object.assign(base, {title: `Time for ${o.title}`, body: 'Mark it done once you’ve prayed.', actions: ['Done', 'Later']});
+    /* prayer pushes stay: Clear all leaves them, tapping one keeps it, and one swiped away comes back. Done removes them. */
+    case 'prayers': return Object.assign(base, {stays: true, body: 'Mark it done once you’ve prayed.'}, o.ending ? {title: `${o.title} ends in 15 minutes`, actions: ['Done']} : {title: `Time for ${o.title}`, actions: ['Done', 'Later']});
     default: return Object.assign(base, {title: ITEMS[o.item].name, body: o.short || ITEMS[o.item].short, actions: o.check === 'done' ? ['Done', 'Later'] : ['Later']});
   }
 }
@@ -1692,11 +1696,21 @@ function pushesBetween(a, b) {
   for (let i = -2; i <= 12; i++) all = all.concat(occsForDay(isoAdd(S.date, i)));
   if (S.rain) all.push(rainOcc());
   const seen = new Set();
-  return all.map(prayerPush).filter(o => o.push && o.push > a && o.push <= b && pushAllowed(o) && !(o.item === 'kahf') && !(o.check === 'done' && isDone(o)) && !seen.has(o.key + o.push) && seen.add(o.key + o.push)).sort((x, y) => y.push - x.push);
+  return all.flatMap(withAgain).filter(o => o.push && o.push > a && o.push <= b && pushAllowed(o) && !(o.item === 'kahf') && !(o.check === 'done' && isDone(o)) && !seen.has(o.key + o.push) && seen.add(o.key + o.push)).sort((x, y) => y.push - x.push);
+}
+/* a prayer's pushes: the first, then "again" if it still comes 15 minutes or more after it once quiet hours hold them.
+   Each stays until the next one arrives or the prayer's time ends. */
+function withAgain(o) {
+  const first = Object.assign({}, prayerPush(o));
+  if (!o.again) return [first];
+  const again = prayerPush(Object.assign({}, o, {push: o.again}));
+  const comes = again.push && again.push - (first.push ?? o.push) >= 15 * MIN;
+  first.until = comes ? again.push : o.end;
+  return comes ? [first, Object.assign({}, again, {ending: true, until: o.end})] : [first];
 }
 function delivered() {
   const now = nowMs();
-  return pushesBetween(now - 20 * HOUR, now).map(o => notifFor(o, now)).filter(n => n && !S.notifGone[n.id]);
+  return pushesBetween(now - 20 * HOUR, now).filter(o => !(o.until <= now)).map(o => notifFor(o, now)).filter(n => n && !S.notifGone[n.id]);
 }
 function renderShade() {
   const now = nowMs(), list = delivered();
@@ -1704,7 +1718,7 @@ function renderShade() {
   $('#shade').innerHTML = `<div class="qs"><div class="clockline"><div><div class="big">${fmtHM(S.minutes).replace(/ (am|pm)/, '')}</div><div class="dt">${WD[wdOf(S.date)]} ${d} ${MON[m - 1]}</div></div>${statusIcons()}</div>
     <div class="tiles"><span class="tile on">${I('wifi')}</span><span class="tile">${I('bluetooth')}</span><span class="tile">${I('flashlight_on')}</span><span class="tile on">${I('screen_rotation')}</span></div><div class="grab"></div></div>
     <div class="nlist">${S.notif !== 'granted' ? `<p class="nempty">Adwam notifications are off, so nothing arrives here. Turn them on in Settings, Notifications.</p>` : list.length ? list.map(n => notifCardHTML(n)).join('') : `<p class="nempty">No notifications.<br>Use “Next push” in the panel to jump to the next one.</p>`}</div>
-    ${list.length && S.notif === 'granted' ? `<button class="clear" data-act="notif-clear">Clear all</button>` : ''}
+    ${list.some(n => !n.stays) && S.notif === 'granted' ? `<button class="clear" data-act="notif-clear">Clear all</button>` : ''}
     <div class="closebar" data-act="shade-close" title="Close"><span></span></div>`;
 }
 function showHeadsUp(n) {
@@ -1938,7 +1952,7 @@ function findNotif(id) {
 function openNotif(n) {
   closeShade(); $('#headsup').classList.remove('show');
   if (!n) return;
-  S.notifGone[n.id] = true;
+  if (!n.stays) S.notifGone[n.id] = true;
   if (!S.setupDone) return;
   S.stack = []; S.tab = 'today';
   if (n.combined) { UI.anim = 'fade'; render(); return; }
@@ -2088,8 +2102,13 @@ document.addEventListener('click', e => {
     /* notifications */
     case 'notif-open': openNotif(findNotif(el.dataset.id)); break;
     case 'notif-done': { const n = findNotif(el.dataset.id); if (n) { S.done[n.o.key] = true; S.notifGone[n.id] = true; } render(); $('#headsup').classList.remove('show'); break; }
-    case 'notif-later': { const n = findNotif(el.dataset.id); if (n) S.notifGone[n.id] = true; render(); $('#headsup').classList.remove('show'); if (!UI.shade) snack('We’ll remind you again in an hour'); break; }
-    case 'notif-clear': for (const n of delivered()) S.notifGone[n.id] = true; render(); break;
+    case 'notif-later': {
+      const n = findNotif(el.dataset.id); if (n) S.notifGone[n.id] = true; render(); $('#headsup').classList.remove('show');
+      /* Later never comes after a prayer's second push, which reminds them before its time ends */
+      const beforeEnd = n && n.stays && n.o.until < n.o.end && nowMs() + HOUR >= n.o.until;
+      if (!UI.shade) snack(beforeEnd ? 'We’ll remind you 15 minutes before its time ends' : 'We’ll remind you again in an hour'); break;
+    }
+    case 'notif-clear': for (const n of delivered()) if (!n.stays) S.notifGone[n.id] = true; render(); break;
   }
 });
 document.addEventListener('input', e => {
@@ -2129,7 +2148,7 @@ const REVIEW = [
   {n:'19', f:'19-settings-preferences.png', t:'Settings', issue:'Nine rows of equal weight; Eclipses in quiet hours was a lone switch.', fix:'Grouped into Reminders, Place and time, This year, and App, with icons. The eclipse switch moved into Quiet hours. Each row opens a sheet.', go:['tab', 'settings']},
   {n:'20–22', f:'20-settings-reminder-groups.png', t:'Reminders', issue:'Three screens with no visible way into a group, and the pause had no duration.', fix:'One screen: a live push estimate, presets, expandable groups, Disputed at the bottom, and a pause for 3, 7 or 14 days.', go:['push', 'reminders']},
   {n:'23', f:'23-about.png', t:'About', issue:'Sparse, with no identity.', fix:'App identity, plus Sources, Privacy, Credits, Source code and the version.', go:['push', 'about']},
-  {n:'24', f:'24-android-notifications.png', t:'Notification shade', issue:'Static.', fix:'Live: tap the status bar. Done ticks the card, Later snoozes, and tapping opens the item. Next push shows a heads-up.', go:['shade']},
+  {n:'24', f:'24-android-notifications.png', t:'Notification shade', issue:'Static.', fix:'Live: tap the status bar. Done ticks the card, Later snoozes, and tapping opens the item. Next push shows a heads-up. Prayer pushes stay until Done or their time ends: Clear all and tapping leave them, and on Android one swiped away comes back.', go:['shade']},
 ];
 function renderRail() {
   const L = $('#railLeft');
@@ -2173,7 +2192,7 @@ function renderReview() {
     <h4>Added</h4><ul class="rv-list">
       <li><b>Day line</b> on Today: Fajr to ʿIshāʾ, a now marker, and the time to Maghrib, when the Hijri day turns.</li>
       <li><b>Live push estimate</b> and presets on Reminders. <b>Pause</b> for 3, 7 or 14 days, as the spec asks.</li>
-      <li><b>Prayer-time reminders:</b> a setup step, a card on Today from each prayer time with a Done tick, a push as it begins, and a Prayer times card on Reminders. Off until chosen.</li>
+      <li><b>Prayer-time reminders:</b> a setup step, a card on Today from each prayer time with a Done tick, a push as it begins and another 15 minutes before it ends if it isn’t done, each staying until Done, and a Prayer times card on Reminders. Off until chosen.</li>
       <li><b>Upcoming filters</b> (All, Fasts, Notifies me), month-start rows and No fasting tags.</li>
       <li><b>Undo</b> on every tick, <b>Appearance</b> with a dark theme, a <b>Privacy</b> section, a <b>Report a problem</b> sheet, and a working <b>notification shade</b> with Android channels.</li>
     </ul>

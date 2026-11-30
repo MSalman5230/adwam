@@ -110,11 +110,12 @@
     "prayers": {
       "title": "Prayer times",
       "short": "Mark it done once you’ve prayed.",
-      "what": "A card on Today as each of the five daily prayers begins, so you can mark it done once you’ve prayed. Each card stays until the next prayer time, or until sunrise for Fajr.",
+      "what": "A card on Today as each of the five daily prayers begins, so you can mark it done once you’ve prayed. Each card stays until the next prayer time, until sunrise for Fajr, and until the middle of the night for ʿIshāʾ.",
       "when": "Every day, at each prayer time. The times follow your location and prayer settings.",
-      "pushNote": "A push as each prayer time begins.",
+      "pushNote": "A push as each prayer time begins, and another 15 minutes before its time ends if you haven’t marked it done. Each stays until you tap Done or the time ends.",
       "pushTitle": "Time for {{prayer}}",
-      "pushBody": "Mark it done once you’ve prayed."
+      "pushBody": "Mark it done once you’ve prayed.",
+      "endingTitle": "{{prayer}} ends in {{minutes}} minutes"
     }
   },
   "upcoming": {
@@ -335,8 +336,8 @@
       "title": "Remind you at prayer times?",
       "body": "Adwam can tell you as each of the five prayers begins in {{city}}, and you can mark each one done on Today.",
       "method": "Times use {{method}}. If you change the method in Settings, the reminders follow it.",
-      "push": "A push as each prayer begins, and a card on Today.",
-      "pushDetail": "5 pushes a day",
+      "push": "A push as each prayer begins, another 15 minutes before it ends if it isn’t done, and a card on Today.",
+      "pushDetail": "5 to 10 pushes a day",
       "inapp": "A card on Today as each prayer begins. No pushes.",
       "off": "No prayer-time reminders. You can turn them on later in Reminders."
     },
@@ -365,7 +366,7 @@
       "friday": "Friday",
       "fridayTime": "About 2 hours before Jumuʿah, and near Maghrib.",
       "prayers": "Prayer times",
-      "prayersTime": "As each of the five prayers begins, even in quiet hours.",
+      "prayersTime": "As each of the five prayers begins, and 15 minutes before it ends if it isn’t done, even in quiet hours.",
       "weather": "Weather",
       "weatherTime": "Only the first rain after a dry week, at most once a day."
     }
@@ -449,7 +450,7 @@
     "nothingElse": "Nothing else.",
     "prayers": {
       "title": "Prayer times",
-      "push": "A push and a card on Today as each of the five prayers begins",
+      "push": "A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done",
       "inapp": "A card on Today as each prayer begins, with no push",
       "off": "No prayer-time reminders"
     },
