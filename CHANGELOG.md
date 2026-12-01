@@ -44,7 +44,7 @@
 * **mobile:** register reminder channels and notification actions ([2f7026b](https://github.com/MSalman5230/adwam/commit/2f7026bdf7aa60a609c0e7043725ef9297ecb981))
 * **mobile:** show reminder details and sources offline ([195224f](https://github.com/MSalman5230/adwam/commit/195224fea7778351436c4c9a0765b4a207aeb7b4))
 * **mobile:** show the 60-day Upcoming agenda ([e03ece8](https://github.com/MSalman5230/adwam/commit/e03ece8cc8366a73a8182fa76fcd63ab99dae552))
-* show server weather, apply corrections, and delete install data ([66e44c2](https://github.com/MSalman5230/adwam/commit/66e44c279600b7ef1a1928db0511f0ae10ea05a7))
+* show server weather, apply corrections and delete install data ([66e44c2](https://github.com/MSalman5230/adwam/commit/66e44c279600b7ef1a1928db0511f0ae10ea05a7))
 * sync anonymous mobile installs with Supabase ([9380e00](https://github.com/MSalman5230/adwam/commit/9380e004b8d1b1df953d3cd457b620f64c3c55ac))
 * use the Adwam crescent as the Android launcher icon ([3d0354d](https://github.com/MSalman5230/adwam/commit/3d0354d137e87302fb59929460f5e84fff84ac63))
 
