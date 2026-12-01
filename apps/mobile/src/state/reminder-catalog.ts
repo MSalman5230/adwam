@@ -1,12 +1,21 @@
 import catalog from '@adwam/content/catalog';
 import type { GroupedSunnah } from '@adwam/content/schema';
-import { prayerReminder, prayerReminderId, reminderPrayers, type PrayerReminderCopy, type ReminderPrayer } from '@adwam/core';
+import {
+  prayerFollowUpMinutes, prayerReminder, prayerReminderId, reminderPrayers, type PrayerReminderCopy, type ReminderPrayer,
+} from '@adwam/core';
 
 import { t } from '../language/messages';
 
 function prayerCopy(prayer: ReminderPrayer) {
   const name = t(`calendar.prayer.${prayer}`);
-  return { title: name, pushTitle: t('reminder.prayers.pushTitle', { prayer: name }), pushBody: t('reminder.prayers.pushBody') };
+  const pushBody = t('reminder.prayers.pushBody');
+  return {
+    title: name,
+    pushTitle: t('reminder.prayers.pushTitle', { prayer: name }),
+    pushBody,
+    endingTitle: t('reminder.prayers.endingTitle', { prayer: name, minutes: prayerFollowUpMinutes }),
+    endingBody: pushBody,
+  };
 }
 
 const copy: PrayerReminderCopy = {

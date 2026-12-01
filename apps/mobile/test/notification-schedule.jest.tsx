@@ -14,7 +14,9 @@ jest.mock('@adwam/core', () => ({ ...jest.requireActual<Record<string, unknown>>
 jest.mock('@adwam/content/catalog', () => ({ sunnahs: [] }), { virtual: true });
 jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: jest.fn(),
+  dismissNotificationAsync: jest.fn(),
   getAllScheduledNotificationsAsync: jest.fn(),
+  getPresentedNotificationsAsync: jest.fn(async () => []),
   scheduleNotificationAsync: jest.fn(),
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));

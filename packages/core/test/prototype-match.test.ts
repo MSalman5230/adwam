@@ -25,7 +25,10 @@ const prayers = prayerReminder({
   title: copy.title, short: copy.short, what: [copy.what], when: copy.when, pushNote: copy.pushNote,
   prayers: Object.fromEntries(reminderPrayers.map((prayer) => {
     const title = english.calendar.prayer[prayer];
-    return [prayer, { title, pushTitle: copy.pushTitle.replace('{{prayer}}', title), pushBody: copy.pushBody }];
+    return [prayer, {
+      title, pushTitle: copy.pushTitle.replace('{{prayer}}', title), pushBody: copy.pushBody,
+      endingTitle: copy.endingTitle.replace('{{prayer}}', title).replace('{{minutes}}', '15'), endingBody: copy.pushBody,
+    }];
   })) as PrayerReminderCopy['prayers'],
 });
 const prayerLevel = { choice: { prayers: 'push' } } as const;

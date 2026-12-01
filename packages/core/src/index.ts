@@ -35,11 +35,13 @@ export type {
 } from './occurrences';
 export { chosenLevel, isDone, level, paused, pushAllowed, reminderOccurrences, visible } from './rules';
 export type { FastingPause, ReminderPreferences, ReminderState, ReminderTracking } from './rules';
-export { laterFor, planNotifications, serverNotificationKind } from './notifications';
+export { keepShowing, laterFor, planNotifications, serverNotificationKind } from './notifications';
 export type { NotificationState, PlannedNotification } from './notifications';
 export type { QuietHours } from './quiet-hours';
 export { applyPreset, presetOf, pushEstimate } from './presets';
-export { isPrayerReminder, prayerReminder, prayerReminderId, reminderPrayers } from './prayer-reminders';
+export {
+  isPrayerReminder, prayerFollowUpKey, prayerFollowUpMinutes, prayerReminder, prayerReminderId, reminderPrayers,
+} from './prayer-reminders';
 export type { PrayerReminderCopy, ReminderPrayer } from './prayer-reminders';
 export type { Preset, PushEstimate } from './presets';
 export { decidePushes, defaultWeatherThresholds, detectEvents } from './weather';

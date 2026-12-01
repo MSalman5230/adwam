@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { checkedContent } from '../../content/scripts/check.ts';
 import { civil, isoAdd, localToMs, MINUTE_MS } from '../src/civil';
 import { day } from '../src/day';
-import { laterFor, planNotifications, type NotificationState } from '../src/notifications';
+import { keepShowing, laterFor, planNotifications, type NotificationState } from '../src/notifications';
 import { prayerReminder, reminderPrayers, type PrayerReminderCopy } from '../src/prayer-reminders';
 import { applyPreset, presetOf, pushEstimate } from '../src/presets';
 import { level, reminderOccurrences } from '../src/rules';
@@ -20,6 +20,7 @@ const copy: PrayerReminderCopy = {
   pushNote: 'A push as each prayer begins.',
   prayers: Object.fromEntries(reminderPrayers.map((prayer) => [prayer, {
     title: names[prayer], pushTitle: `Time for ${names[prayer]}`, pushBody: 'Mark it done once you have prayed.',
+    endingTitle: `${names[prayer]} ends in 15 minutes`, endingBody: 'Mark it done once you have prayed.',
   }])) as PrayerReminderCopy['prayers'],
 };
 const prayers = prayerReminder(copy);
@@ -37,6 +38,9 @@ const pushing: NotificationState = {
 const date = '2026-12-14';
 const times = day(date, calendar).times;
 const prayerPushes = (plan: ReturnType<typeof planNotifications>) => plan.filter(({ channel }) => channel === 'daily');
+const firstPushes = (plan: ReturnType<typeof planNotifications>) => prayerPushes(plan).filter(({ id }) => id.endsWith('|main'));
+const followUps = (plan: ReturnType<typeof planNotifications>) => prayerPushes(plan).filter(({ id }) => id.endsWith('|ending'));
+const minutes = (count: number) => count * MINUTE_MS;
 
 it('describes each prayer with content the schema accepts', () => {
   expect(prayers).toMatchObject({ id: 'prayers', group: 'daily', tier: 'push', default: 'off', evidence: [], duas: [] });
@@ -47,7 +51,7 @@ it('describes each prayer with content the schema accepts', () => {
   expect(prayers.occurrences.map(({ key }) => key)).toEqual(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']);
 });
 
-it('keeps each prayer open until the next prayer time, or sunrise for Fajr', () => {
+it('keeps each prayer open until the next prayer time, sunrise for Fajr, and the middle of the night for ʿIshāʾ', () => {
   const found = reminderOccurrences(date, pushing).filter(({ entry }) => entry.id === 'prayers');
   const tomorrow = day(isoAdd(date, 1), calendar).times;
   expect(found.map(({ key, tickKey, start, end }) => [key, tickKey, start, end])).toEqual([
@@ -55,8 +59,23 @@ it('keeps each prayer open until the next prayer time, or sunrise for Fajr', () 
     ['prayers.dhuhr:2026-12-14', 'prayers.dhuhr:2026-12-14', times.dhuhr, times.asr],
     ['prayers.asr:2026-12-14', 'prayers.asr:2026-12-14', times.asr, times.maghrib],
     ['prayers.maghrib:2026-12-14', 'prayers.maghrib:2026-12-14', times.maghrib, times.isha],
-    ['prayers.isha:2026-12-14', 'prayers.isha:2026-12-14', times.isha, tomorrow.fajr],
+    ['prayers.isha:2026-12-14', 'prayers.isha:2026-12-14', times.isha, times.midnight],
   ]);
+  // adhan's middle of the night: halfway from Maghrib to the next Fajr.
+  expect(Math.abs(times.midnight - (times.maghrib + (tomorrow.fajr - times.maghrib) / 2))).toBeLessThanOrEqual(MINUTE_MS);
+});
+
+it('keeps ʿIshāʾ until Fajr on nights it begins after the middle of the night', () => {
+  const north = {
+    place: { latitude: 63.4305, longitude: 10.3951, timeZone: 'Europe/Oslo', countryCode: 'NO' },
+    prayer: { method: 'makkah', asr: 'standard' },
+    hijri: { method: 'umalqura' },
+  } as const;
+  const summer = '2027-06-20';
+  const summerTimes = day(summer, north).times;
+  expect(summerTimes.isha).toBeGreaterThan(summerTimes.midnight);
+  const isha = reminderOccurrences(summer, { ...pushing, calendar: north }).find(({ key }) => key === `prayers.isha:${summer}`);
+  expect([isha?.start, isha?.end]).toEqual([summerTimes.isha, day(isoAdd(summer, 1), north).times.fajr]);
 });
 
 it('shows the current prayer on Today with a Done tick, and never in Coming up or Upcoming', () => {
@@ -73,9 +92,12 @@ it('shows the current prayer on Today with a Done tick, and never in Coming up o
   expect(todayState(now, inapp).coming.some(({ occurrence }) => occurrence.entry.id === 'prayers')).toBe(false);
   expect(upcomingRows(now, inapp).rows.some((row) => row.kind === 'item' && row.occurrence.entry.id === 'prayers')).toBe(false);
 
-  const isha = todayState(localToMs(isoAdd(date, 1), 60, timeZone), inapp).active
-    .find(({ occurrence }) => occurrence.entry.id === 'prayers');
+  const isha = todayState(times.midnight - minutes(90), inapp).active.find(({ occurrence }) => occurrence.entry.id === 'prayers');
   expect(isha?.tick?.key).toBe('prayers.isha:2026-12-14');
+  // ʿIshāʾ's end moves, so its card shows the time rather than an anchor.
+  expect(isha?.meta).toEqual({ key: 'timing.active.untilTime', params: { time: times.midnight } });
+  const late = todayState(times.midnight + MINUTE_MS, inapp).active;
+  expect(late.some(({ occurrence }) => occurrence.entry.id === 'prayers')).toBe(false);
 });
 
 it('stays off until the user chooses a level', () => {
@@ -87,7 +109,7 @@ it('stays off until the user chooses a level', () => {
 
 it('pushes as each prayer begins, with Done and Later, on its own channel', () => {
   const now = localToMs(date, 0, timeZone);
-  const first = prayerPushes(planNotifications(now, pushing)).slice(0, 5);
+  const first = firstPushes(planNotifications(now, pushing)).slice(0, 5);
   expect(first.map(({ id, at, title }) => [id, at, title])).toEqual([
     ['prayers.fajr:2026-12-14|main', times.fajr, 'Time for Fajr'],
     ['prayers.dhuhr:2026-12-14|main', times.dhuhr, 'Time for Ẓuhr'],
@@ -106,16 +128,51 @@ it('pushes as each prayer begins, with Done and Later, on its own channel', () =
   expect(prayerPushes(planNotifications(now, silenced))).toEqual([]);
 });
 
+it('reminds 15 minutes before each prayer ends, unless it is done', () => {
+  const now = localToMs(date, 0, timeZone);
+  const plan = planNotifications(now, pushing);
+  const ends = [times.sunrise, times.asr, times.maghrib, times.isha, times.midnight];
+  expect(followUps(plan).slice(0, 5).map(({ id, at, title, keepUntil }) => [id, at, title, keepUntil])).toEqual(
+    reminderPrayers.map((prayer, index) => [
+      `prayers.${prayer}:2026-12-14|ending`, ends[index]! - minutes(15), `${names[prayer]} ends in 15 minutes`, ends[index],
+    ]),
+  );
+  expect(followUps(plan)[0]).toMatchObject({
+    channel: 'daily', buttons: ['done'], doneKey: 'prayers.fajr:2026-12-14', body: 'Mark it done once you have prayed.',
+    link: '/item/prayers?date=2026-12-14&occurrenceKey=prayers.fajr%3A2026-12-14',
+  });
+  // Each first push leaves the shade when its follow-up arrives.
+  expect(firstPushes(plan).slice(0, 5).map(({ keepUntil }) => keepUntil)).toEqual(ends.map((end) => end - minutes(15)));
+
+  // Ticking the prayer drops its follow-up, even after the first push has gone.
+  const ticked = { ...pushing, tracking: { done: { 'prayers.asr:2026-12-14': true } } };
+  const later = planNotifications(times.asr + minutes(10), ticked);
+  expect(later.some(({ id }) => id.startsWith('prayers.asr:2026-12-14|'))).toBe(false);
+  expect(planNotifications(times.asr + minutes(10), pushing)[0]?.id).toBe('prayers.asr:2026-12-14|ending');
+});
+
+it('skips the follow-up when a prayer time is too short for it', () => {
+  const singapore = { ...calendar, prayer: { ...calendar.prayer, method: 'singapore' } } as const;
+  const summer = '2027-06-20';
+  const summerTimes = day(summer, singapore).times;
+  expect(summerTimes.midnight - summerTimes.isha).toBeLessThan(minutes(30));
+  const plan = planNotifications(localToMs(summer, 720, timeZone), { ...pushing, calendar: singapore });
+  expect(plan.some(({ id }) => id === `prayers.isha:${summer}|ending`)).toBe(false);
+  expect(plan.find(({ id }) => id === `prayers.isha:${summer}|main`)?.keepUntil).toBe(summerTimes.midnight);
+});
+
 it('plans two weeks of prayers on Android without crowding out other reminders', () => {
   const now = localToMs(date, 0, timeZone);
   const plan = planNotifications(now, pushing);
   const others = planNotifications(now, { ...pushing, catalog: sunnahs });
-  expect(prayerPushes(plan)).toHaveLength(70);
+  expect(firstPushes(plan)).toHaveLength(70);
+  expect(followUps(plan)).toHaveLength(70);
   expect(Math.max(...prayerPushes(plan).map(({ at }) => at))).toBeLessThan(localToMs(isoAdd(date, 14), 0, timeZone));
   expect(plan.filter(({ channel }) => channel !== 'daily')).toEqual(others);
+  expect(others.every(({ keepUntil }) => keepUntil === undefined)).toBe(true);
 
   const ios = planNotifications(now, { ...pushing, platform: 'ios' });
-  expect(prayerPushes(ios)).toHaveLength(15);
+  expect(prayerPushes(ios)).toHaveLength(30);
   expect(ios.length).toBeLessThanOrEqual(60);
 });
 
@@ -125,11 +182,12 @@ it('moves every prayer push when the calculation method or ʿAṣr rule changes'
   for (const prayer of [{ ...calendar.prayer, method: 'isna' }, { ...calendar.prayer, asr: 'hanafi' }] as const) {
     const changed = { ...pushing, calendar: { ...calendar, prayer } };
     const after = prayerPushes(planNotifications(now, changed));
+    const afterFirst = after.filter(({ id }) => id.endsWith('|main'));
     const moved = after.filter((push, index) => push.id === before[index]?.id && push.at !== before[index]?.at);
     expect(after.map(({ id }) => id)).toEqual(before.map(({ id }) => id));
     expect(moved.length).toBeGreaterThan(0);
     const newTimes = day(date, changed.calendar).times;
-    expect(after.slice(0, 5).map(({ at }) => at)).toEqual(reminderPrayers.map((name) => newTimes[name]));
+    expect(afterFirst.slice(0, 5).map(({ at }) => at)).toEqual(reminderPrayers.map((name) => newTimes[name]));
   }
 });
 
@@ -146,12 +204,47 @@ it('notifies at Fajr during quiet hours unless the user holds prayer pushes too'
   expect(fajr(held)).toBeUndefined();
   const shortQuiet = { ...held, preferences: { ...held.preferences, quietHours: { start: 0, end: 240 } } };
   expect(fajr(shortQuiet)?.at).toBe(localToMs(summer, 240, timeZone));
+
+  // A held Fajr push keeps its follow-up only if the follow-up still comes 15 minutes or more after it.
+  const ending = (state: NotificationState) => planNotifications(now, state).find(({ id }) => id === `prayers.fajr:${summer}|ending`);
+  const beforeSunrise = summerTimes.sunrise - minutes(15);
+  expect(ending(shortQuiet)?.at).toBe(beforeSunrise);
+  expect(fajr(shortQuiet)?.keepUntil).toBe(beforeSunrise);
+  const quietEnd = civil(beforeSunrise, timeZone).min - 10;
+  const closeQuiet = { ...held, preferences: { ...held.preferences, quietHours: { start: 0, end: quietEnd } } };
+  expect(ending(closeQuiet)).toBeUndefined();
+  expect(fajr(closeQuiet)?.keepUntil).toBe(summerTimes.sunrise);
 });
 
-it('offers Later for a prayer only while its time lasts', () => {
+it('offers Later for a prayer only while its time lasts, and not after its follow-up', () => {
   const id = `prayers.maghrib:${date}|main`;
-  expect(laterFor(id, times.maghrib + MINUTE_MS, pushing)?.at).toBe(times.maghrib + 61 * MINUTE_MS);
-  expect(laterFor(id, times.isha - 30 * MINUTE_MS, pushing)).toBeUndefined();
+  const followUp = times.isha - minutes(15);
+  expect(followUp - times.maghrib).toBeGreaterThan(minutes(61));
+  expect(laterFor(id, times.maghrib + MINUTE_MS, pushing)).toMatchObject({
+    id: `${id}|later`, at: times.maghrib + minutes(61), keepUntil: followUp, buttons: ['done'],
+  });
+  expect(laterFor(id, followUp - minutes(60), pushing)).toBeUndefined();
+  expect(laterFor(id, times.isha - minutes(30), pushing)).toBeUndefined();
+  expect(laterFor(`prayers.maghrib:${date}|ending`, followUp + MINUTE_MS, pushing)).toBeUndefined();
+});
+
+it('keeps a delivered prayer push showing until Done, its follow-up, or the end of its time', () => {
+  const main = `prayers.asr:${date}|main`;
+  const ending = `prayers.asr:${date}|ending`;
+  const followUp = times.maghrib - minutes(15);
+  expect(keepShowing(main, times.asr + MINUTE_MS, pushing)).toBe(true);
+  expect(keepShowing(`${main}|later`, followUp - MINUTE_MS, pushing)).toBe(true);
+  expect(keepShowing(main, followUp, pushing)).toBe(false);
+  expect(keepShowing(ending, followUp, pushing)).toBe(true);
+  expect(keepShowing(ending, times.maghrib, pushing)).toBe(false);
+
+  const ticked = { ...pushing, tracking: { done: { [`prayers.asr:${date}`]: true } } };
+  expect(keepShowing(main, times.asr + MINUTE_MS, ticked)).toBe(false);
+  const inapp = { ...pushing, preferences: { ...pushing.preferences, choice: { prayers: 'inapp' } } } as const;
+  expect(keepShowing(main, times.asr + MINUTE_MS, inapp)).toBe(false);
+  const denied = { ...pushing, preferences: { ...pushing.preferences, notifications: 'denied' } } as const;
+  expect(keepShowing(main, times.asr + MINUTE_MS, denied)).toBe(false);
+  expect(keepShowing(`prayers.isha:${date}|ending`, times.midnight - MINUTE_MS, pushing)).toBe(true);
 });
 
 it('leaves the prayer reminder out of the presets and the weekly estimate', () => {

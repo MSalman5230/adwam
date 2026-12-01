@@ -27,12 +27,15 @@ export type OccurrenceEvent = Readonly<{
 } & ({ weather: WeatherKind; pushAt?: number } | { eclipse: 'solar' | 'lunar' })>;
 
 type PushDefinition = NonNullable<OccurrenceDefinition['push']>;
-export type OccurrencePush = Readonly<Omit<PushDefinition, 'at' | 'on'> & {
+/** A second push before the occurrence ends, sent only if it isn't done by then. */
+export type OccurrenceFollowUp = Readonly<{ key: string; at: number; title: string; body: string }>;
+export type OccurrencePush = Readonly<Omit<PushDefinition, 'at' | 'on' | 'followUp'> & {
   at: number;
   /** The reminder whose level and channel control this push. */
   item: string;
   group: GroupedSunnah['group'];
   tickKey: string;
+  followUp?: OccurrenceFollowUp;
 }>;
 
 export type Occurrence = Readonly<{
@@ -117,7 +120,12 @@ function windowOf(window: OccurrenceDefinition['window'], calendar: Calendar, ev
     case 'night': return [maghrib, calendar.tomorrow().times.fajr] as const;
     case 'hijri-day':
     case 'fast': return [calendar.yesterday().times.maghrib, maghrib] as const;
-    default: return [timeOf(window.from, calendar, event), timeOf(window.to, calendar, event)] as const;
+    default: {
+      const start = timeOf(window.from, calendar, event);
+      const end = timeOf(window.to, calendar, event);
+      if (window.fallbackTo && !(end > start)) return [start, timeOf(window.fallbackTo, calendar, event)] as const;
+      return [start, end] as const;
+    }
   }
 }
 
@@ -165,11 +173,16 @@ function resolveOccurrence(
 
   let push: OccurrencePush | undefined;
   if (definition.push) {
-    const { on, at, ...wording } = definition.push;
+    const { on, at, followUp, ...wording } = definition.push;
     if (!on || matchesCalendar(on, calendar)) {
       const instant = event && 'weather' in event ? event.pushAt : timeOf(at, calendar, event);
       if (instant !== undefined && Number.isFinite(instant)) {
-        push = { ...wording, at: instant, item: entry.id, group: entry.group, tickKey };
+        push = {
+          ...wording, at: instant, item: entry.id, group: entry.group, tickKey,
+          ...(followUp && {
+            followUp: { key: followUp.key, at: end - duration(followUp.before), title: followUp.title, body: followUp.body },
+          }),
+        };
       }
     }
   }

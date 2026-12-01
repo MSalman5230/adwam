@@ -1,0 +1,35 @@
+import groovy.json.JsonSlurper
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.msalman5230.adwam'
+version = '1.0.0'
+
+android {
+  namespace "com.msalman5230.adwam.notifications"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+def notificationsPackage = new JsonSlurper().parse(new File(
+  providers.exec {
+    workingDir(projectDir)
+    commandLine('node', '--print', "require.resolve('expo-notifications/package.json')")
+  }.standardOutput.asText.get().trim()
+))
+
+dependencies {
+  // Expo links expo-notifications as a prebuilt library unless it's built from source, so use whichever the app links.
+  if (findProject(':expo-notifications') != null) {
+    implementation project(':expo-notifications')
+  } else {
+    implementation "host.exp.exponent:expo.modules.notifications:${notificationsPackage.version}"
+  }
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+}

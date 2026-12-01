@@ -10,7 +10,7 @@ type Difference = {
   date: CivilDate;
   expected: string;
   actual: string;
-  explanation?: 'computed-eclipse';
+  explanation?: 'computed-eclipse' | 'follow-up-threshold';
 };
 
 export const calendarSettings = (place: DaySettings['place'], method: DaySettings['prayer']['method'] = 'mwl'): DaySettings => ({
@@ -105,6 +105,18 @@ export function compareDay(
     else result.push({ surface: 'pushes', date, expected: `${expected.item}:${new Date(expected.at).toISOString()}`, actual: '' });
   }
   for (const extra of newPushes) result.push({ surface: 'pushes', date, expected: '', actual: `${extra.item}:${new Date(extra.at).toISOString()}` });
+
+  // A prayer's follow-up comes only if its time lasts 30 minutes or more. The engines' times can differ
+  // by a minute or two, so a prayer time within that of 30 minutes can get the follow-up in one engine only.
+  const prayers = [isoAdd(date, -1), date].flatMap((day) => reminderOccurrences(day, state))
+    .filter(({ entry }) => entry.id === 'prayers');
+  for (const difference of result) {
+    const pushed = difference.surface === 'pushes' && (difference.expected || difference.actual);
+    if (!pushed || !pushed.startsWith('prayers:')) continue;
+    const at = Date.parse(pushed.slice('prayers:'.length));
+    if (prayers.some(({ start, end }) => Math.abs(end - 15 * MINUTE_MS - at) <= tolerance &&
+      Math.abs(end - start - 30 * MINUTE_MS) <= tolerance)) difference.explanation = 'follow-up-threshold';
+  }
   return result.map((difference) => difference.actual.startsWith('eclipse:') && difference.surface !== 'occurrences'
     ? { ...difference, explanation: 'computed-eclipse' } : difference);
 }

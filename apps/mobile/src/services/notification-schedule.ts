@@ -1,5 +1,7 @@
-import { laterFor, MINUTE_MS, planNotifications, type PlannedNotification } from '@adwam/core';
-import { cancelScheduledNotificationAsync, getAllScheduledNotificationsAsync } from 'expo-notifications';
+import { keepShowing, laterFor, MINUTE_MS, planNotifications, type PlannedNotification, type ReminderState } from '@adwam/core';
+import {
+  cancelScheduledNotificationAsync, dismissNotificationAsync, getAllScheduledNotificationsAsync, getPresentedNotificationsAsync,
+} from 'expo-notifications';
 
 import { deviceStores } from '../state/native';
 import { reminderCatalog } from '../state/reminder-catalog';
@@ -8,6 +10,7 @@ import { recordScheduleCounts } from './crash-reporting';
 import type { ScheduleCounts } from './crash-event';
 import { refreshNotificationPermissions } from './notification-permissions';
 import { registerNotificationPresentation } from './notification-presentation';
+import { notificationData } from './notification-data';
 import { calendarNotification, scheduleCalendarNotification, scheduledTime, snoozeSuffix } from './notification-request';
 
 let pending = false;
@@ -78,8 +81,24 @@ async function reconcile() {
         counts.failed += 1;
       }
     }));
+    await dismissFinished(state || undefined, now);
   } catch {
     counts.failed += 1;
   }
   recordScheduleCounts(counts);
+}
+
+/**
+ * Removes delivered prayer pushes once they're done, their time has passed, or prayer times no longer push.
+ * Done and Android's own timeout usually remove them first. This catches a tick on Today, which leaves the
+ * push in the shade, and a change of settings.
+ */
+async function dismissFinished(state: ReminderState | undefined, now: number) {
+  const presented = await getPresentedNotificationsAsync();
+  await Promise.all(presented.map(async ({ request: { identifier, content } }) => {
+    const data = notificationData(content);
+    if (data?.kind !== calendarNotification || typeof data.keepUntil !== 'number') return;
+    if (state && keepShowing(identifier, now, state)) return;
+    await dismissNotificationAsync(identifier);
+  }));
 }
