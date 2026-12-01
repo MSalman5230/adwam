@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "include-component-in-tag": false,
   "pull-request-title-pattern": "chore: release ${version}",
-  "pull-request-header": "Merging this PR releases this version: after the owner approves the production run, it builds the app and sends it to Google Play internal testing.",
+  "pull-request-header": "Merging this PR releases this version. Once the release checks pass, CI automatically deploys the production server, builds the app with Expo, and submits it to Google Play internal testing.",
   "changelog-sections": [
     {
       "type": "feat",
