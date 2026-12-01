@@ -66,25 +66,15 @@ jobs:
             echo "$(jq -r '.message' <<< "$rollout")"
             echo
             if [[ "$ACTION" == Undo ]]; then
-              echo 'After approval, the previous update is published again. Phones that took this one switch back after their next check and restart.'
+              echo 'Next, the previous update is published again. Phones that took this one switch back after their next check and restart.'
             else
-              echo "After approval, the rollout changes to ${ACTION#Raise to }."
+              echo "Next, the rollout changes to ${ACTION#Raise to }."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  approval:
-    name: Owner approval
-    needs: plan
-    runs-on: ubuntu-latest
-    # Only this environment has a required reviewer. The production environment holds the secrets.
-    environment: production-approval
-    timeout-minutes: 5
-    steps:
-      - run: echo "Approved. The production job starts next."
-
   production:
     name: Production
-    needs: [plan, approval]
+    needs: plan
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20

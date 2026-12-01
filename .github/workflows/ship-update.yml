@@ -97,8 +97,8 @@ jobs:
               .then((applied) => applied && plan.pendingMigrations(plan.migrationFiles(), applied));
             const serverOnly = process.env.SERVER_ONLY === 'true';
             const change = serverOnly
-              ? 'After approval, the production job deploys only the production server. No app update is published.'
-              : `After approval, the production job deploys the production server, then publishes an update for 10% of `
+              ? 'Next, the production job deploys only the production server. No app update is published.'
+              : `Next, the production job deploys the production server, then publishes an update for 10% of `
                 + `phones running Play ${process.env.BUILD}, runtime \`${process.env.RUNTIME}\`. Raise it with Production rollout.`;
             await core.summary
               .addHeading(`Ship ${context.sha.slice(0, 7)} to production`, 3)
@@ -107,19 +107,9 @@ jobs:
               .addRaw(`${change}\n`)
               .write();
 
-  approval:
-    name: Owner approval
-    needs: plan
-    runs-on: ubuntu-latest
-    # Only this environment has a required reviewer. The production environment holds the secrets.
-    environment: production-approval
-    timeout-minutes: 5
-    steps:
-      - run: echo "Approved. The production job starts next."
-
   production:
     name: Production
-    needs: [plan, approval]
+    needs: plan
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 45

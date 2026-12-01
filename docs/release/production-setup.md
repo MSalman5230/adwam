@@ -120,12 +120,12 @@ If Expo says the name already exists, the existing variable belongs to Preview:
 
 ## Part 1. GitHub environment rules
 
-Three environments take part. `production` holds the production secrets and never asks you anything, because merging a Release PR is already your go-ahead for a Play build. `production-approval` holds nothing. **Ship update** and **Production rollout** stop there until you approve, before their production job starts.
+Production runs don't wait for your approval in GitHub. Merging a Release PR, or pressing **Ship update** or **Production rollout**, is your go-ahead. These rules make sure only `master` can deploy.
 
 ### 1.1 `production`
 
 1. Open <https://github.com/MSalman5230/adwam/settings/environments> and click `production`.
-2. Under **Deployment protection rules**, leave **Required reviewers** unticked. If it's ticked, untick it and click **Save protection rules**. With it ticked, every Release run would wait for you again.
+2. Under **Deployment protection rules**, leave **Required reviewers** unticked. If it's ticked, untick it and click **Save protection rules**. With it ticked, every production run waits for you to click **Review deployments**.
 3. Under **Deployment branches and tags**:
    1. Open the dropdown that says **No restriction** and choose **Selected branches and tags**.
    2. Click **Add deployment branch or tag rule**.
@@ -136,22 +136,8 @@ The page now shows `master` as the only branch and no required reviewer.
 
 ### 1.2 `production-monitor`
 
-This environment runs checks that change nothing, so it doesn't need your approval.
-
 1. Go back to the list of environments and click `production-monitor`.
 2. Leave **Required reviewers** unticked.
-3. Under **Deployment branches and tags**, add the same `master` rule as in 1.1, step 3.
-
-### 1.3 `production-approval`
-
-This is where **Ship update** and **Production rollout** wait for you. It holds no secrets.
-
-1. Go back to the list of environments. Click `production-approval`, or click **New environment**, type `production-approval` and click **Configure environment**.
-2. Under **Deployment protection rules**:
-   1. Tick **Required reviewers**. In the box that appears, type `MSalman5230` and choose yourself.
-   2. Leave **Prevent self-review** unticked. You start these runs yourself, and with it ticked you couldn't approve them.
-   3. Untick **Allow administrators to bypass configured protection rules**. You're the administrator, so this makes the approval apply to you too.
-   4. Click **Save protection rules**.
 3. Under **Deployment branches and tags**, add the same `master` rule as in 1.1, step 3.
 
 ## Part 2. Supabase: the production project and its tokens
@@ -451,12 +437,11 @@ From now on, the plans run against production, the daily **Weather health** chec
 4. Click the green **Run workflow** button.
 5. Open the new run. Refresh the page if it hasn't appeared yet.
 6. Wait for **Update plan** to show a green tick. Its summary lists the migrations it will run.
-7. Click **Review deployments**, tick **production-approval** and click **Approve and deploy**.
-8. Wait for the **Production** job to show a green tick.
+7. Wait for the **Production** job to show a green tick. It starts by itself once the plan passes.
 
 If a job fails, open it and give the red error lines to an agent. The logs never show secret values.
 
-Once the cause is fixed, you don't need a new run. On the run's page, click **Re-run jobs** → **Re-run failed jobs**. Only the failed **Production** job runs again, and it doesn't ask for approval again. The plan and the approval that already passed are kept, and the job reads the secrets again, so a token you've replaced is used.
+Once the cause is fixed, you don't need a new run. On the run's page, click **Re-run jobs** → **Re-run failed jobs**. Only the failed **Production** job runs again. The plan that already passed is kept, and the job reads the secrets again, so a token you've replaced is used.
 
 ### 9.3 Set the sign-in settings
 
@@ -530,9 +515,7 @@ Tell an agent that production setup is done. It checks the plans against product
 | "The scoped token cannot read production Auth" or "cannot update production Auth" | Supabase didn't let the deploy token change the sign-in settings | Set them by hand ([9.3](#93-set-the-sign-in-settings)) |
 | The admin page's email link opens `localhost:3000`, or brings you back to the sign-in form | The Site URL or redirect URL isn't set | [9.3](#93-set-the-sign-in-settings), then request a new link |
 | "EAS did not confirm the msalman5230 account" | An `EXPO_TOKEN` belongs to another account, or was pasted with a space | Create a new robot token ([3.1](#31-the-build-robot) or [3.2](#32-the-viewer-robot)) and replace the secret |
-| **Ship update** or **Production rollout** deploys without asking you | `production-approval` has no required reviewer | [1.3](#13-production-approval) |
-| GitHub won't let you approve your own run | **Prevent self-review** is ticked on `production-approval` | Untick it, as in [1.3](#13-production-approval) |
-| A Release run waits for your approval after you merged the Release PR | `production` still has a required reviewer | Untick it ([1.1](#11-production)), then approve this run once |
+| A production run waits for you to click **Review deployments** | `production` has a required reviewer | Untick it ([1.1](#11-production)), then approve this run once |
 | Production crashes appear in `adwam-staging` | Expo Production or the production Supabase project has staging's DSN | Paste the `adwam-production` DSN over it ([4.5](#45-the-dsn)) |
 | Expo says `"private_key": Required` when you add the FCM key | You uploaded `google-services.json` | Upload the `firebase-adminsdk` file ([7.2](#72-the-push-key)) |
 | Firebase or Google Cloud says key creation isn't allowed by organization policies | `adwam-production` is in a Google Cloud organization that blocks service account keys | [Google Cloud: allow service account keys](google-cloud-key-policy.md) |
@@ -543,7 +526,6 @@ Tell an agent that production setup is done. It checks the plans against product
 
 - [ ] 1.1 `production`: no required reviewer, `master` only
 - [ ] 1.2 `production-monitor`: `master` only
-- [ ] 1.3 `production-approval`: you as reviewer, self-review allowed, administrator bypass off, `master` only
 - [ ] 2.1 Project created, `SUPABASE_DB_PASSWORD` in `production`
 - [ ] 2.2 `SUPABASE_PROJECT_ID` in `production`
 - [ ] 2.3 Deploy token in `production`, expiry in your calendar
