@@ -90,7 +90,7 @@ To test the admin page locally, run `pnpm db:start`, set `VITE_SUPABASE_URL` and
 
 ### CI secrets (GitHub, repository settings)
 
-Use the GitHub environments in [CI and releases](release/ci-and-release.md#github-environments). The `release` environment runs after the owner merges a Release PR and the release checks pass. The `production` environment still requires the owner's approval for manual updates and rollouts. The full list is in [Production setup](release/production-setup.md).
+Use the GitHub environments in [CI and releases](release/ci-and-release.md#github-environments): `staging`, `production`, `production-approval` and `production-monitor`. Merging a Release PR is the go-ahead for its production deploy. **Ship update** and **Production rollout** also wait for the owner's approval in `production-approval`. The full production list, with every step, is in [Production setup](release/production-setup.md).
 
 | Secret | Environment | Used for |
 |---|---|---|

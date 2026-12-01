@@ -37,7 +37,7 @@ feature PRs ──merge──▶ master ──automatic──▶ STAGING: stagin
 | Day to day | Open PRs with typed titles, merge when checks pass | Tests on the Preview app |
 | Preview APK | Can press **Android preview build** when asked | Presses it when the reminder issue appears |
 | Play release | Keep the Release PR accurate | Merges the Release PR, promotes in Play Console, pastes the release notes |
-| Over-the-air update | Can press **Ship update** or **Production rollout** when asked | Approves every production run |
+| Over-the-air update | Can press **Ship update** or **Production rollout** when asked | Approves each of those runs |
 | Rollback | Prepare the fix or revert PR | Approves it, or halts the rollout in Play Console |
 
 The owner merges Release PRs and approves manual production runs. An agent can start a manual run when asked.
@@ -49,12 +49,12 @@ Each environment holds its own secrets. Only `master` can deploy to any of them.
 | Environment | What it holds | Rule |
 |---|---|---|
 | `staging` | Staging deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only |
-| `production` | Production deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only. The owner approves **Ship update** and **Production rollout**. Administrators can't bypass it. |
-| `release` | Production deploy token and database password, `EXPO_TOKEN`, and the production Supabase project ID | `master` only, no reviewer prompt. Only the Release workflow uses it, after release-please creates a release and the plan and end-to-end tests pass. |
+| `production` | Production deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only, no reviewer. Merging the Release PR is the go-ahead for its Play build. |
+| `production-approval` | Nothing | `master` only. The owner must approve every run. Administrators can't bypass it. **Ship update** and **Production rollout** wait here before their production job. |
 | `production-monitor` | A read-only Supabase token and an Expo token with the Viewer role | `master` only, no approval. It's for checks and plans that change nothing. |
 | `github-pages` | Nothing | GitHub Pages deploys |
 
-Every job that names `production` waits for its own approval. Each manual workflow does its production work in one job, so you approve once.
+GitHub asks for approval once for each job that names an environment with a reviewer. The reviewer is on `production-approval`, a job with no secrets, and not on `production`. So the Release workflow uses the production secrets without asking, and each manual workflow asks once, before its production job.
 
 [Production setup, part 1](production-setup.md#part-1-github-environment-rules) shows how to set these rules.
 
