@@ -9,12 +9,13 @@ How a new version reaches Google Play. The design is in [CI and releases](ci-and
 3. **Staging.** Testers have used this code on the Preview app. If the reminder issue **Preview needs a new build** is open, press **Android preview build** first and test the new APK.
 4. **Play's target API.** Compare the app's target API with the [current Play requirement](https://support.google.com/googleplay/android-developer/answer/11926878).
 5. **Migrations.** Read the new migrations. Each one must keep the current Play version working, because some users will stay on it for weeks.
+6. **GitHub environment.** Before the first automatic release, make sure the `release` environment is configured. [Production setup](production-setup.md#13-release) lists what it needs.
 
 ## Release
 
 1. **Merge the Release PR.** The **Release** workflow tags `vx.y.z`, creates the GitHub Release, and starts the plan.
-2. **Read the plan.** It confirms staging ran this code, shows the Android runtime, and lists the migrations that will run. The Android end-to-end tests also run before the production job.
-3. **Approve.** On the run page, click **Review deployments**, tick `production` and approve. The job:
+2. **Follow the checks.** The plan confirms staging ran this code, shows the Android runtime, and lists the migrations that will run. The Android end-to-end tests also run before the production job.
+3. **Watch the production job.** It starts automatically once the plan and end-to-end tests pass. The job:
    1. deploys the production server
    2. builds the signed app bundle, which uploads its source maps to Sentry
    3. submits the bundle to Play's internal testing track

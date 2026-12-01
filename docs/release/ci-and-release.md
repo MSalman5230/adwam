@@ -8,7 +8,7 @@ How a change travels from a pull request to staging testers and to Google Play u
 
 - **Staging follows `master` by itself.** Every merge deploys the staging server and sends an over-the-air update to every Adwam Preview phone.
 - **Preview APKs are built only when the owner presses a button.** EAS's free plan allows 15 Android builds a month, and merges can be frequent.
-- **Production moves only when the owner says so, twice.** The owner starts a release by merging the Release PR or by pressing **Ship update**. The run then stops until the owner approves it in GitHub.
+- **Merging a Release PR authorizes its production job.** It runs automatically once staging and the release checks pass. **Ship update** and **Production rollout** still wait for the owner's approval in GitHub.
 - **CI never reaches the public on its own.** Play builds go to internal testing only. The owner promotes them in Play Console. Production over-the-air updates start at 10% of phones.
 
 ```
@@ -21,7 +21,7 @@ feature PRs ──merge──▶ master ──automatic──▶ STAGING: stagin
       ▼                                         ▼
   tag vx.y.z, GitHub Release, changelog     checks: a Play build matches, staging ran it
       │                                         │
-      ⏸ owner approves in GitHub                ⏸ owner approves in GitHub
+      staging and release tests pass            ⏸ owner approves in GitHub
       ▼                                         ▼
   production server, Play build,            production server, over-the-air update
   upload to Play internal testing           to 10% of phones
@@ -36,11 +36,11 @@ feature PRs ──merge──▶ master ──automatic──▶ STAGING: stagin
 |---|---|---|
 | Day to day | Open PRs with typed titles, merge when checks pass | Tests on the Preview app |
 | Preview APK | Can press **Android preview build** when asked | Presses it when the reminder issue appears |
-| Play release | Keep the Release PR accurate | Merges the Release PR, approves the run, promotes in Play Console, pastes the release notes |
+| Play release | Keep the Release PR accurate | Merges the Release PR, promotes in Play Console, pastes the release notes |
 | Over-the-air update | Can press **Ship update** or **Production rollout** when asked | Approves every production run |
 | Rollback | Prepare the fix or revert PR | Approves it, or halts the rollout in Play Console |
 
-An agent can press a button but never approves a production run. Agents use the owner's GitHub login, so the AGENTS.md rule is what forbids it.
+The owner merges Release PRs and approves manual production runs. An agent can start a manual run when asked.
 
 ## GitHub environments
 
@@ -49,11 +49,12 @@ Each environment holds its own secrets. Only `master` can deploy to any of them.
 | Environment | What it holds | Rule |
 |---|---|---|
 | `staging` | Staging deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only |
-| `production` | Production deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only. The owner must approve every run. Administrators can't bypass it. |
+| `production` | Production deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only. The owner approves **Ship update** and **Production rollout**. Administrators can't bypass it. |
+| `release` | Production deploy token and database password, `EXPO_TOKEN`, and the production Supabase project ID | `master` only, no reviewer prompt. Only the Release workflow uses it, after release-please creates a release and the plan and end-to-end tests pass. |
 | `production-monitor` | A read-only Supabase token and an Expo token with the Viewer role | `master` only, no approval. It's for checks and plans that change nothing. |
 | `github-pages` | Nothing | GitHub Pages deploys |
 
-Every job that names `production` waits for its own approval. So each production workflow does all its production work in one job, and you approve once.
+Every job that names `production` waits for its own approval. Each manual workflow does its production work in one job, so you approve once.
 
 [Production setup, part 1](production-setup.md#part-1-github-environment-rules) shows how to set these rules.
 
@@ -124,7 +125,7 @@ The task ID goes at the end, for example `feat: speed and size (M6.4)`.
 The **Release** workflow runs on every push to `master`. Usually it only updates the Release PR. When a merge creates a release, it continues:
 
 1. **Plan,** with no approval needed. It works out the native fingerprint and lists the migrations that will run. It confirms that staging deployed the same commit. It runs the Android end-to-end tests. It writes all of this to the run summary.
-2. **Production,** which waits for the owner's approval. It applies migrations, deploys Edge Functions and checks Auth on the production project. It sets the app's public Supabase values in EAS's `production` environment. It builds the signed app bundle with the `production` profile, which uploads its source maps to Sentry. It submits the bundle to Play's internal testing track.
+2. **Production** starts automatically after the plan and tests pass. It applies migrations, deploys Edge Functions and checks Auth on the production project. It sets the app's public Supabase values in EAS's `production` environment. It builds the signed app bundle with the `production` profile, which uploads its source maps to Sentry. It submits the bundle to Play's internal testing track.
 3. **The owner** tests the internal build, then promotes it in Play Console: closed testing, then production at 10%, 50% and 100%. Play's release notes are pasted by hand from the GitHub Release, because EAS Submit can't send them.
 
 Play's first production release can't use a percentage rollout. The closed test is the safety net for that one.
@@ -153,7 +154,7 @@ GitHub Pages serves both admin pages from one deploy: production at `https://msa
 - Only commits that already deployed to staging can reach production.
 - An over-the-air update can't go to a fingerprint with no production Play build.
 - A Play build needs a version name above the last release. release-please makes sure of that.
-- Production runs use `master` only and wait for the owner.
+- Production runs use `master` only. For Play builds, the Release PR merge is the owner's go-ahead. Manual updates and rollouts wait for approval in GitHub.
 - Every EAS command runs after `scripts/verify-eas-account.sh`.
 
 ## Migrations and rollback
