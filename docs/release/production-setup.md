@@ -28,15 +28,6 @@ When you've finished, each place below holds these values. The last column is th
 | Variable | `SENTRY_ORG` | The Sentry organization slug, the same as in `staging` | [4.4](#44-the-organization-and-project-slugs) |
 | Variable | `SENTRY_PROJECT` | `adwam-production` | [4.4](#44-the-organization-and-project-slugs) |
 
-**GitHub, environment `release`**
-
-| Kind | Name | Value | Step |
-|---|---|---|---|
-| Secret | `SUPABASE_DB_PASSWORD` | The same production database password | [2.1](#21-create-the-project-and-save-its-password) |
-| Variable | `SUPABASE_PROJECT_ID` | The same production project ID | [2.2](#22-copy-the-project-id) |
-| Secret | `SUPABASE_ACCESS_TOKEN` | The Supabase deploy token, not the read-only token | [2.3](#23-create-the-deploy-token) |
-| Secret | `EXPO_TOKEN` | The Expo build robot's token, not the Viewer token | [3.1](#31-the-build-robot) |
-
 **GitHub, environment `production-monitor`**
 
 | Kind | Name | Value | Step |
@@ -129,40 +120,25 @@ If Expo says the name already exists, the existing variable belongs to Preview:
 
 ## Part 1. GitHub environment rules
 
-Set up separate environments for manual production workflows, read-only checks, and Play releases. Only the manual production workflows use the required reviewer rule.
+Production runs don't wait for your approval in GitHub. Merging a Release PR, or pressing **Ship update** or **Production rollout**, is your go-ahead. These rules make sure only `master` can deploy.
 
 ### 1.1 `production`
 
 1. Open <https://github.com/MSalman5230/adwam/settings/environments> and click `production`.
-2. Under **Deployment protection rules**:
-   1. Tick **Required reviewers**. In the box that appears, type `MSalman5230` and choose yourself.
-   2. Leave **Prevent self-review** unticked so you can approve a manual production run that you started.
-   3. Untick **Allow administrators to bypass configured protection rules**. You're the administrator, so this makes the approval apply to you too.
-   4. Click **Save protection rules**.
+2. Under **Deployment protection rules**, leave **Required reviewers** unticked. If it's ticked, untick it and click **Save protection rules**. With it ticked, every production run waits for you to click **Review deployments**.
 3. Under **Deployment branches and tags**:
    1. Open the dropdown that says **No restriction** and choose **Selected branches and tags**.
    2. Click **Add deployment branch or tag rule**.
    3. **Ref type:** Branch. **Name pattern:** `master`.
    4. Click **Add rule**.
 
-The page now shows you as the one required reviewer, and `master` as the only branch.
+The page now shows `master` as the only branch and no required reviewer.
 
 ### 1.2 `production-monitor`
-
-This environment runs checks that change nothing, so it doesn't need your approval.
 
 1. Go back to the list of environments and click `production-monitor`.
 2. Leave **Required reviewers** unticked.
 3. Under **Deployment branches and tags**, add the same `master` rule as in 1.1, step 3.
-
-### 1.3 `release`
-
-1. Open <https://github.com/MSalman5230/adwam/settings/environments> and choose `release`. Create it if needed.
-2. Leave **Required reviewers** unticked. Merging the Release PR is the go-ahead for the production build.
-3. Under **Deployment branches and tags**, allow only the `master` branch, as in 1.1, step 3. Do not add a tag rule.
-4. Before merging the Release PR, set `SUPABASE_PROJECT_ID` and the three [`release` secrets](#where-everything-ends-up) in this environment. Use the same production project and credential roles as `production`. GitHub cannot show existing secret values. If you don't have a token saved, create a new one with the steps below and leave the current token in `production` alone.
-
-Keep the required reviewer on `production` for **Ship update** and **Production rollout**. The GitHub `release` environment doesn't change the Expo `production` environment or the Play track.
 
 ## Part 2. Supabase: the production project and its tokens
 
@@ -176,7 +152,7 @@ Keep the required reviewer on `production` for **Ship update** and **Production 
    - **Region:** the same region as your staging project.
    - **Plan:** Free.
    - Leave every other option as it is.
-3. Before you create the project, paste the password as GitHub `production` and `release` secret `SUPABASE_DB_PASSWORD` ([how](#a-github-secret)).
+3. Before you create the project, paste the password as GitHub `production` secret `SUPABASE_DB_PASSWORD` ([how](#a-github-secret)).
 4. Back in Supabase, click **Create new project**. It takes a minute or two to start.
 
 The free plan allows two active projects. If Supabase refuses, another free project in the organization is using the second one.
@@ -187,7 +163,7 @@ If you lose the password later, reset it: production project → **Project Setti
 
 1. In the production project, click **Project Settings** at the bottom of the left menu, then **General**.
 2. Copy the **Project ID**. It's 20 lowercase letters and digits, and it also appears after `/project/` in the browser's address bar.
-3. Paste it as GitHub `production` and `release` variable `SUPABASE_PROJECT_ID` ([how](#b-github-variable)).
+3. Paste it as GitHub `production` variable `SUPABASE_PROJECT_ID` ([how](#b-github-variable)).
 
 Keep the ID handy. You'll need it again in 9.1 and 9.4. It isn't secret.
 
@@ -215,7 +191,7 @@ GitHub uses this token to deploy the database and Edge Functions to production. 
      | Auth Config | Read-write |
 
 4. Generate the token and copy it. It starts with `sbp_`, and Supabase shows it only once.
-5. Paste it as GitHub `production` and `release` secret `SUPABASE_ACCESS_TOKEN` ([how](#a-github-secret)).
+5. Paste it as GitHub `production` secret `SUPABASE_ACCESS_TOKEN` ([how](#a-github-secret)).
 6. Add a calendar reminder for a week before it expires. To renew it, repeat these steps and replace the GitHub secret.
 
 **Connection Pooling** matters even though it sounds optional. GitHub's runners have no IPv6, and the database's direct address is IPv6 only. The migrations reach it through Supabase's connection pooler, and the token needs this permission to find the pooler's address.
@@ -232,7 +208,7 @@ The plans and the daily health check use this token. They run without your appro
 2. Copy it and paste it as GitHub `production-monitor` secret `SUPABASE_ACCESS_TOKEN` ([how](#a-github-secret)).
 3. Add a calendar reminder for its expiry too.
 
-Both tokens go into secrets named `SUPABASE_ACCESS_TOKEN`, in different environments. The deploy token goes into `production` and `release`, and the read-only token goes into `production-monitor`.
+Both tokens go into secrets named `SUPABASE_ACCESS_TOKEN`, in different environments. The deploy token goes into `production`, and the read-only token goes into `production-monitor`.
 
 ## Part 3. Expo: two robots and a push token
 
@@ -246,7 +222,7 @@ GitHub uses it to build the Play app, publish over-the-air updates and send buil
    - **Name:** `adwam-production-ci`
    - **Role:** the same role as your staging robot, which the list shows next to it. If you aren't sure, choose **Developer**.
 2. Create an access token for the new robot, name it `github-production`, and copy it.
-3. Paste it as GitHub `production` and `release` secret `EXPO_TOKEN` ([how](#a-github-secret)).
+3. Paste it as GitHub `production` secret `EXPO_TOKEN` ([how](#a-github-secret)).
 
 ### 3.2 The Viewer robot
 
@@ -461,12 +437,11 @@ From now on, the plans run against production, the daily **Weather health** chec
 4. Click the green **Run workflow** button.
 5. Open the new run. Refresh the page if it hasn't appeared yet.
 6. Wait for **Update plan** to show a green tick. Its summary lists the migrations it will run.
-7. Click **Review deployments**, tick **production** and click **Approve and deploy**.
-8. Wait for the **Production** job to show a green tick.
+7. Wait for the **Production** job to show a green tick. It starts by itself once the plan passes.
 
 If a job fails, open it and give the red error lines to an agent. The logs never show secret values.
 
-Once the cause is fixed, you don't need a new run. On the run's page, click **Re-run jobs** → **Re-run failed jobs**, then approve **production** again. Only the failed **Production** job runs again. The plan that already passed is kept, and the job reads the secrets again, so a token you've replaced is used.
+Once the cause is fixed, you don't need a new run. On the run's page, click **Re-run jobs** → **Re-run failed jobs**. Only the failed **Production** job runs again. The plan that already passed is kept, and the job reads the secrets again, so a token you've replaced is used.
 
 ### 9.3 Set the sign-in settings
 
@@ -540,9 +515,7 @@ Tell an agent that production setup is done. It checks the plans against product
 | "The scoped token cannot read production Auth" or "cannot update production Auth" | Supabase didn't let the deploy token change the sign-in settings | Set them by hand ([9.3](#93-set-the-sign-in-settings)) |
 | The admin page's email link opens `localhost:3000`, or brings you back to the sign-in form | The Site URL or redirect URL isn't set | [9.3](#93-set-the-sign-in-settings), then request a new link |
 | "EAS did not confirm the msalman5230 account" | An `EXPO_TOKEN` belongs to another account, or was pasted with a space | Create a new robot token ([3.1](#31-the-build-robot) or [3.2](#32-the-viewer-robot)) and replace the secret |
-| **Ship update** or **Production rollout** deploys without asking you | `production` has no required reviewer | [1.1](#11-production) |
-| GitHub won't let you approve your own manual run | **Prevent self-review** is ticked | Untick it, as in [1.1](#11-production) |
-| Release reports a missing variable or secret | The GitHub `release` environment is missing configuration | Add the named variable or secret ([1.3](#13-release)), then re-run the failed job |
+| A production run waits for you to click **Review deployments** | `production` has a required reviewer | Untick it ([1.1](#11-production)), then approve this run once |
 | Production crashes appear in `adwam-staging` | Expo Production or the production Supabase project has staging's DSN | Paste the `adwam-production` DSN over it ([4.5](#45-the-dsn)) |
 | Expo says `"private_key": Required` when you add the FCM key | You uploaded `google-services.json` | Upload the `firebase-adminsdk` file ([7.2](#72-the-push-key)) |
 | Firebase or Google Cloud says key creation isn't allowed by organization policies | `adwam-production` is in a Google Cloud organization that blocks service account keys | [Google Cloud: allow service account keys](google-cloud-key-policy.md) |
@@ -551,8 +524,7 @@ Tell an agent that production setup is done. It checks the plans against product
 
 ## Checklist
 
-- [ ] 1.3 The `release` environment allows only `master`, has no required reviewer, and has its project ID and three secrets
-- [ ] 1.1 `production`: you as reviewer, self-review allowed, administrator bypass off, `master` only
+- [ ] 1.1 `production`: no required reviewer, `master` only
 - [ ] 1.2 `production-monitor`: `master` only
 - [ ] 2.1 Project created, `SUPABASE_DB_PASSWORD` in `production`
 - [ ] 2.2 `SUPABASE_PROJECT_ID` in `production`

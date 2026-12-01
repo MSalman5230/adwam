@@ -11,7 +11,7 @@ AI agents write the code, run it, test it and open pull requests. Some steps nee
 | Creates the accounts below and pays the fees | Writes and tests the code, the database migrations and the content files |
 | Types secrets into each service's secret store | Uses local development keys, which aren't secret |
 | Logs in the command-line tools on this PC once | Runs builds, the emulator and the tests |
-| Merges the Release PR and approves manual production workflows in GitHub | Deploys to staging through CI |
+| Merges the Release PR and decides when to run **Ship update** and **Production rollout** | Deploys to staging through CI |
 | Reviews content, or names a reviewer | Never types Arabic text from memory |
 | Handles Google Play: identity check, first upload, closed test | Prepares store text, screenshots and the Data safety answers |
 
@@ -90,7 +90,7 @@ To test the admin page locally, run `pnpm db:start`, set `VITE_SUPABASE_URL` and
 
 ### CI secrets (GitHub, repository settings)
 
-Use the GitHub environments in [CI and releases](release/ci-and-release.md#github-environments). The `release` environment runs after the owner merges a Release PR and the release checks pass. The `production` environment still requires the owner's approval for manual updates and rollouts. The full list is in [Production setup](release/production-setup.md).
+Use the GitHub environments in [CI and releases](release/ci-and-release.md#github-environments): `staging`, `production` and `production-monitor`. Production jobs don't wait for approval. Merging a Release PR, or pressing **Ship update** or **Production rollout**, is the go-ahead. The full production list, with every step, is in [Production setup](release/production-setup.md).
 
 | Secret | Environment | Used for |
 |---|---|---|
@@ -123,7 +123,7 @@ The app records notification body taps. The Done action updates the tracker on t
 - **Don't log in the Supabase CLI on this PC.** Local Supabase needs no login, and the CLI's browser login creates a token with full access to every project, production included. CI deploys with its own token, scoped to one project.
 - **Add GitHub secrets from a terminal** with `gh secret set NAME --env staging`. It asks for the value without showing it, so it never lands in a file or a chat.
 - **The local env file holds no secrets.** The root `.env.example` lists the local values. Builds and CI run in the cloud and read their own secret stores, never a file on this PC.
-- **Production deploys run only from GitHub Actions.** Merging a Release PR authorizes its deploy. Manual updates and rollouts need your approval in GitHub. The agent's instructions forbid production commands.
+- **Production deploys run only from GitHub Actions.** Merging a Release PR, or pressing **Ship update** or **Production rollout**, starts a deploy with no further approval. The agent's instructions forbid production commands.
 
 ## This PC
 

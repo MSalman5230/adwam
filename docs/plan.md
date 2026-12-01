@@ -62,7 +62,7 @@ The owner approved the CI and release design on 26 November 2026. It's described
 
 - **Agents** build the workflows.
 - **The owner** creates the production accounts and secrets.
-- **Production is set up** (M6.12). Merging the Release PR authorizes its production job. **Ship update** and **Production rollout** still wait for the owner's approval in GitHub.
+- **Production is set up** (M6.12). Production jobs don't wait for approval in GitHub. Merging the Release PR, or pressing **Ship update** or **Production rollout**, is the owner's go-ahead.
 
 Do the tasks in this order.
 
@@ -165,7 +165,7 @@ iOS, TestFlight and the App Store. [#86](https://github.com/MSalman5230/adwam/is
 - **One task, one pull request.** Name the branch after the task, such as `m6-speed`. Start the PR title with its type and end it with the task ID, such as `feat: speed and size (M6.4)`. The types, and which ones make a release, are in [CI and releases](release/ci-and-release.md#pull-request-titles). PRs are squash-merged, so the title becomes the commit on `master` and the changelog line. Track progress in the GitHub issues, not in this file.
 - **Before opening a PR,** run `pnpm check` and meet the definition of done.
 - **Ask the owner** when a step needs an account, a payment, a secret, a legal judgement or a judgement about religious content.
-- **Production only through CI.** Create or change nothing in production by hand. The owner merges the Release PR to authorize a Play build and approves **Ship update** and **Production rollout** in GitHub. Distribute signed Preview APKs directly from EAS.
+- **Production only through CI.** Create or change nothing in production by hand. The owner merges the Release PR to start a Play build, and presses **Ship update** or **Production rollout**, or asks an agent to. Distribute signed Preview APKs directly from EAS.
 
 ### Definition of done
 
@@ -241,8 +241,8 @@ These are the workflows today. [CI and releases](release/ci-and-release.md) desc
 | `weekly-links.yml` | Weekly | The source link check |
 | `admin-pages.yml` | Admin page changes on `master`, and by hand | Builds both correction pages for GitHub Pages: production at `/adwam/`, or a waiting page until production exists, and staging at `/adwam/staging/` |
 | `release.yml` | Merges to `master` | release-please updates the **Release x.y.z** PR and starts CI and the PR title check on it. Merging that PR tags the release, runs the plan and the end-to-end tests, then automatically deploys the production server and sends the app bundle to Play internal testing. |
-| `ship-update.yml` | By hand, from `master` | **Ship update**: after the owner's approval, deploys the production server and publishes an over-the-air update to 10% of phones, or deploys the server only |
-| `production-rollout.yml` | By hand, from `master` | **Production rollout**: after the owner's approval, raises the rolling update to 50% or 100%, or undoes it |
+| `ship-update.yml` | By hand, from `master` | **Ship update**: deploys the production server and publishes an over-the-air update to 10% of phones, or deploys the server only |
+| `production-rollout.yml` | By hand, from `master` | **Production rollout**: raises the rolling update to 50% or 100%, or undoes it |
 | `pr-title.yml` | Pull requests | Requires a type at the start of the PR title |
 
 ## Documents

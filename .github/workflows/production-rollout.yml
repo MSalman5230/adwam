@@ -66,9 +66,9 @@ jobs:
             echo "$(jq -r '.message' <<< "$rollout")"
             echo
             if [[ "$ACTION" == Undo ]]; then
-              echo 'After approval, the previous update is published again. Phones that took this one switch back after their next check and restart.'
+              echo 'Next, the previous update is published again. Phones that took this one switch back after their next check and restart.'
             else
-              echo "After approval, the rollout changes to ${ACTION#Raise to }."
+              echo "Next, the rollout changes to ${ACTION#Raise to }."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
