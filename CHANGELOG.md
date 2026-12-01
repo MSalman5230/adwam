@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/MSalman5230/adwam/compare/v1.2.0...v1.2.1) (2026-12-01)
+
+
+### Fixes
+
+* drop a stray comma in the changelog ([#234](https://github.com/MSalman5230/adwam/issues/234)) ([b09c604](https://github.com/MSalman5230/adwam/commit/b09c604554a0fa7e35feff7186b4ad7f44421534))
+
 ## [1.2.0](https://github.com/MSalman5230/adwam/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 
