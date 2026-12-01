@@ -50,6 +50,7 @@ Each environment holds its own secrets. Only `master` can deploy to any of them.
 |---|---|---|
 | `staging` | Staging deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only |
 | `production` | Production deploy token and database password, `EXPO_TOKEN`, the Sentry upload token | `master` only, no reviewer. Merging the Release PR or pressing a production button is the go-ahead. |
+| `release-automation` | The Release Please GitHub App's client ID and private key | `master` only, no reviewer. It holds no deployment credentials. |
 | `production-monitor` | A read-only Supabase token and an Expo token with the Viewer role | `master` only, no approval. It's for checks and plans that change nothing. |
 | `github-pages` | Nothing | GitHub Pages deploys |
 
@@ -113,7 +114,16 @@ The task ID goes at the end, for example `feat: speed and size (M6.4)`.
 - **Changing the number.** To use a different version, an agent adds a `Release-As: x.y.z` line to a commit, as release-please documents.
 - **The first release is `1.0.0`.** The changelog starts at the commit that adds release-please.
 - **Merging the Release PR** creates the `vx.y.z` tag and the GitHub Release, then starts the production run.
-- **The token.** release-please uses GitHub's built-in workflow token, so there's no app or key to look after. PRs opened with that token don't start other workflows. So the Release workflow starts CI and the PR title check on the Release PR's branch itself, and `master`'s required checks still run. The repository allows GitHub Actions to create pull requests for this.
+- **Automatic checks.** Release Please uses a GitHub App token. The normal PR workflows run when it opens or updates a Release PR. [GitHub holds these runs for approval if the PR was opened or updated with the built-in token](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs).
+
+#### Set up the Release Please GitHub App
+
+The owner does this once. This app is separate from the production deployment.
+
+1. [Create a private GitHub App](https://github.com/settings/apps/new) under `MSalman5230`. Use the Adwam repository as its homepage, turn off webhooks, and choose **Only on this account**. Set repository permissions **Contents**, **Issues**, and **Pull requests** to **Read and write**. Leave other permissions at their defaults.
+2. Install the app on **Only select repositories**, choosing only `adwam`. Do not give it a branch protection bypass.
+3. In [Adwam's environment settings](https://github.com/MSalman5230/adwam/settings/environments), use `release-automation` with a deployment branch rule for `master` and no required reviewers. Add the app's **Client ID** as the environment variable `RELEASE_APP_CLIENT_ID`. Generate a private key in the app's settings and store the complete PEM as the environment secret `RELEASE_APP_PRIVATE_KEY`.
+4. On the next Release PR opened or updated by the app, check that **Workspace checks**, **Database tests**, and **PR title** start on their own. The owner still merges the Release PR after they pass.
 
 ## Production
 

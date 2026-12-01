@@ -4,7 +4,7 @@ How a new version reaches Google Play. The design is in [CI and releases](ci-and
 
 ## Before merging the Release PR
 
-1. **Check the Release PR.** release-please keeps **chore: release x.y.z** open on GitHub. Check that the version and the changelog are right. If the number is wrong, an agent adds a `Release-As: x.y.z` footer to a commit.
+1. **Check the Release PR.** release-please keeps **chore: release x.y.z** open on GitHub. Check that the version and changelog are right and the required checks passed. Checks start automatically once the [Release Please GitHub App](ci-and-release.md#set-up-the-release-please-github-app) is set up. If the number is wrong, an agent adds a `Release-As: x.y.z` footer to a commit.
 2. **Content.** The owner has approved any new or changed content, and `pnpm --filter @adwam/content validate --release` passes on `master`.
 3. **Staging.** Testers have used this code on the Preview app. If the reminder issue **Preview needs a new build** is open, press **Android preview build** first and test the new APK.
 4. **Play's target API.** Compare the app's target API with the [current Play requirement](https://support.google.com/googleplay/android-developer/answer/11926878).

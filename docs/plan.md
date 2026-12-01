@@ -87,12 +87,11 @@ Do the tasks in this order.
 
 - **Agent:**
   - Add release-please with `1.0.0` as the first release, the PR title check and the new PR rules below.
-  - Run release-please with GitHub's built-in token, and start the required checks on its PR.
-  - Allow GitHub Actions to create pull requests.
+  - Run release-please with a GitHub App scoped to Adwam so its PR runs the required checks without workflow approval.
   - Allow only squash merges, using the PR title and description.
   - Make the PR title check required on `master`.
-- **Owner:** don't merge the Release PR until production is set up (M6.12). Merging it tags the release and starts the production run.
-- **Done when:** a Release PR opens, runs CI and shows `1.0.0`.
+- **Owner:** set up the [Release Please GitHub App](release/ci-and-release.md#set-up-the-release-please-github-app) once. Don't merge the Release PR until production is set up (M6.12). Merging it tags the release and starts the production run.
+- **Done when:** a Release PR opens at the right version and runs the required checks without manual workflow approval.
 
 ### M6.9 Production workflows
 
