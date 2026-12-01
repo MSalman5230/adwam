@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/MSalman5230/adwam/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+
+### Features
+
+* prayer pushes that stay until Done, with a reminder before each prayer ends ([#228](https://github.com/MSalman5230/adwam/issues/228)) ([83e33f0](https://github.com/MSalman5230/adwam/commit/83e33f074dee3fc456aa4098308e8260ab5440dc))
+
 ## [1.1.0](https://github.com/MSalman5230/adwam/compare/v1.0.0...v1.1.0) (2026-11-28)
 
 
