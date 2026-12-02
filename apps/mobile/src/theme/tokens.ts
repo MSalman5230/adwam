@@ -1,4 +1,6 @@
-export const brandCrescent = '#D9B66E';
+// The launcher icon's colours, the same in light and dark themes.
+export const brandTile = '#8FCBB0';
+export const brandMark = '#0D2A20';
 const lightCaption = '#56615A';
 const darkMuted = '#7D867F';
 const darkGold = '#D3AF67';
