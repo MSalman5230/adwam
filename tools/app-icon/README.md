@@ -12,7 +12,7 @@ Run `python tools/app-icon/generate.py` from the repository root. It needs Pytho
 | `apps/mobile/assets/notification-icon.png` | White status bar icon, 24 dp with a 2 dp margin |
 | `docs/release/android/assets/play-icon.png` | 512 px Google Play icon |
 | `apps/mobile/assets/splash-icon.png`, `splash-icon-dark.png` | Launch screen bell, dark on the mint tile colour, or mint on the dark theme's paper |
-| `apps/mobile/assets/logo.svg` | Vector master on the mint tile |
+| `apps/mobile/assets/logo.svg` | Vector master on a rounded mint tile, used in the repository README |
 | `apps/mobile/src/icons/logo.generated.ts` | The path `LogoMark` draws in the app |
 
 When the shape or colours change:
