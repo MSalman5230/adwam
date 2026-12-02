@@ -114,16 +114,15 @@ The task ID goes at the end, for example `feat: speed and size (M6.4)`.
 - **Changing the number.** To use a different version, an agent adds a `Release-As: x.y.z` line to a commit, as release-please documents.
 - **The first release is `1.0.0`.** The changelog starts at the commit that adds release-please.
 - **Merging the Release PR** creates the `vx.y.z` tag and the GitHub Release, then starts the production run.
-- **Automatic checks.** Release Please uses a GitHub App token. The normal PR workflows run when it opens or updates a Release PR. [GitHub holds these runs for approval if the PR was opened or updated with the built-in token](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs).
+- **Automatic checks.** release-please signs in as the **Adwam Release Please** GitHub App, not with GitHub's built-in token. When the built-in token opens or updates a PR, [GitHub holds that PR's checks until someone clicks **Approve workflows to run**](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs). With the app, the Release PR's checks start on their own.
 
-#### Set up the Release Please GitHub App
+#### The Release Please GitHub App
 
-The owner does this once. This app is separate from the production deployment.
+A private app owned by `MSalman5230` and installed only on `adwam`. It can read and write **Contents**, **Issues** and **Pull requests**. It has no webhook, can't bypass branch protection and has nothing to do with production deploys. The `release-automation` environment, `master` only with no reviewer, holds its client ID as the variable `RELEASE_APP_CLIENT_ID` and its private key as the secret `RELEASE_APP_PRIVATE_KEY`.
 
-1. [Create a private GitHub App](https://github.com/settings/apps/new) under `MSalman5230`. Use the Adwam repository as its homepage, turn off webhooks, and choose **Only on this account**. Set repository permissions **Contents**, **Issues**, and **Pull requests** to **Read and write**. Leave other permissions at their defaults.
-2. Install the app on **Only select repositories**, choosing only `adwam`. Do not give it a branch protection bypass.
-3. In [Adwam's environment settings](https://github.com/MSalman5230/adwam/settings/environments), use `release-automation` with a deployment branch rule for `master` and no required reviewers. Add the app's **Client ID** as the environment variable `RELEASE_APP_CLIENT_ID`. Generate a private key in the app's settings and store the complete PEM as the environment secret `RELEASE_APP_PRIVATE_KEY`.
-4. On the next Release PR opened or updated by the app, check that **Workspace checks**, **Database tests**, and **PR title** start on their own. The owner still merges the Release PR after they pass.
+- **Replacing the key.** In the [app's settings](https://github.com/settings/apps/adwam-release-please), generate a new private key, store the whole PEM in `RELEASE_APP_PRIVATE_KEY`, then delete the old key.
+- **Setting it up again.** Create a private GitHub App under `MSalman5230` with those three permissions, webhooks off, installable **Only on this account**. Install it on **Only select repositories** and choose `adwam`. Store its client ID and a private key in `release-automation` as above.
+- **Checking it works.** On a Release PR the app opened or updated, **Workspace checks**, **Database tests** and **PR title** start without an approval click. If the Release workflow fails at **Create the Release Please app token**, the client ID or the key is missing or wrong.
 
 ## Production
 
