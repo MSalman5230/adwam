@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       adaptiveIcon: {
         foregroundImage: './assets/icon-foreground.png',
         monochromeImage: './assets/icon-monochrome.png',
-        backgroundColor: '#1E5B47',
+        backgroundColor: '#8FCBB0',
       },
       ...(process.env.GOOGLE_SERVICES_JSON && {
         googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
@@ -56,7 +56,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-router',
       ['expo-font', { android: { fonts: androidFonts } }],
       'expo-localization',
-      'expo-notifications',
+      ['expo-notifications', { icon: './assets/notification-icon.png', color: '#1E5B47' }],
+      ['expo-splash-screen', {
+        image: './assets/splash-icon.png',
+        imageWidth: 124,
+        backgroundColor: '#8FCBB0',
+        dark: { image: './assets/splash-icon-dark.png', backgroundColor: '#121815' },
+      }],
       ['@sentry/react-native/expo', {
         organization: process.env.SENTRY_ORG,
         project: process.env.SENTRY_PROJECT,

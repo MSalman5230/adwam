@@ -2,11 +2,11 @@ import { civil, day, dayLine, effectiveHijri, isoAdd, isoParts, localToMs, type 
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Crescent, Icon, type IconName } from '../icons';
+import { Icon, LogoMark, type IconName } from '../icons';
 import { t } from '../language/messages';
 import { useMessageFormat } from '../language/useMessageFormat';
 import { useTheme } from '../theme/ThemeProvider';
-import { brandCrescent } from '../theme/tokens';
+import { brandMark, brandTile } from '../theme/tokens';
 import { typography } from '../theme/typography';
 import { DayLine } from './calendarDisplay';
 import { RadioCard } from './cards';
@@ -37,7 +37,7 @@ export function SetupWelcome() {
   const { palette } = useTheme();
   return (
     <View style={[styles.welcome, { borderColor: palette.goldLine }]}>
-      <View style={[styles.welcomeIcon, { backgroundColor: palette.green }]}><Crescent color={brandCrescent} size={30} /></View>
+      <View style={[styles.welcomeIcon, { backgroundColor: brandTile }]}><LogoMark color={brandMark} size={34} /></View>
       <View style={styles.grow}>
         <Text style={[typography.sheetTitle, { color: palette.ink }]}>{t('app.name')}</Text>
         <Text style={[typography.sheetLead, { color: palette.ink2 }]}>{t('app.tagline')}</Text>
@@ -170,7 +170,7 @@ export function SetupNotificationPreview({ now, timeZone, quiet, reminders, pray
         <Text style={[typography.overline, { color: palette.ink2 }]}>{t('setup.notifications.sample')}</Text>
         <View style={[styles.previewCard, { backgroundColor: palette.surface }]}>
           <View style={styles.previewHeading}>
-            <Crescent size={15} color={palette.green} />
+            <LogoMark size={15} color={palette.green} />
             <Text style={[typography.caption, { color: palette.ink2 }]}>{t('notification.header', { when: t('setup.notifications.sampleDate') })}</Text>
           </View>
           {reminders ? <>

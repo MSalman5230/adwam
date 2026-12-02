@@ -1,5 +1,6 @@
 import Svg, { Circle, Defs, Mask, Path, Rect } from 'react-native-svg';
 
+import { logoPath, logoViewBox } from './logo.generated';
 import { filledSymbols, symbols } from './symbols.generated';
 
 export type IconName = keyof typeof symbols;
@@ -42,6 +43,22 @@ export function Crescent({ size = 24, color, label }: IconAppearance) {
         </Mask>
       </Defs>
       <Circle cx={11} cy={13} r={8.6} fill={color} mask="url(#crescent)" />
+    </Svg>
+  );
+}
+
+export function LogoMark({ size = 24, color, label }: IconAppearance) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox={logoViewBox}
+      accessibilityRole="image"
+      accessibilityLabel={label}
+      accessible={label !== undefined}
+      importantForAccessibility={label ? 'auto' : 'no-hide-descendants'}
+    >
+      <Path d={logoPath} fill={color} fillRule="evenodd" />
     </Svg>
   );
 }
