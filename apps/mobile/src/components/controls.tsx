@@ -171,7 +171,10 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column' },
   stackedSegment: { flex: 0 },
   segment: { flex: 1, minHeight: 48, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 4 },
-  segmentText: { flexShrink: 1, textAlign: 'center' },
+  // Android can draw a label a fraction of a pixel wider than the box it was
+  // measured for, which moves the last word to a hidden second line. "All
+  // upcoming" on Today showed only "All". The padding absorbs the difference.
+  segmentText: { flexShrink: 1, textAlign: 'center', paddingHorizontal: 1 },
   wrap: { flexShrink: 1 },
   toggleTarget: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   toggle: { width: 46, height: 26, borderRadius: 13, justifyContent: 'center', paddingHorizontal: 3 },

@@ -18,10 +18,13 @@ vi.mock('react-native', async () => {
     accessibilityState?: { checked?: boolean; selected?: boolean; disabled?: boolean };
     disabled?: boolean;
     onPress?: () => void;
-    style?: ({ borderColor?: string } | false | undefined)[];
+    style?: ({ borderColor?: string; paddingHorizontal?: number } | false | undefined)[];
   };
   return {
-    Text: ({ children }: MockProps) => createElement('span', null, children),
+    Text: ({ children, style }: MockProps) => {
+      const padding = Array.isArray(style) ? style.flatMap((entry) => entry && entry.paddingHorizontal !== undefined ? [entry.paddingHorizontal] : []).at(-1) : undefined;
+      return createElement('span', { 'data-padding': padding }, children);
+    },
     View: ({ children, accessibilityRole: role, accessibilityLabel: label, style }: MockProps) => {
       const border = Array.isArray(style) ? style.flatMap((entry) => entry && entry.borderColor ? [entry.borderColor] : []).at(-1) : undefined;
       return createElement('div', { role, 'aria-label': label, 'data-border-color': border }, children);
@@ -55,6 +58,14 @@ it.each(['filled', 'outlined', 'tonal', 'text'] as const)('renders the %s button
   expect(html).toContain('role="button"');
   controls.presses[0]?.press?.();
   expect(press).toHaveBeenCalledOnce();
+});
+
+it('leaves room around button and segment labels so Android keeps them on one line', () => {
+  const html = renderToStaticMarkup(<>
+    <Button label="All upcoming" onPress={vi.fn()} variant="text" icon="arrow_forward" iconPosition="end" />
+    <Segmented options={[{ value: 'push', label: 'In-app only' }]} value="push" onChange={vi.fn()} label="Reminders" />
+  </>);
+  expect(html.match(/<span data-padding="1">/g)).toHaveLength(2);
 });
 
 it('exposes the checked segment and returns the selected value', () => {
