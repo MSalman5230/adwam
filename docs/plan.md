@@ -87,12 +87,11 @@ Do the tasks in this order.
 
 - **Agent:**
   - Add release-please with `1.0.0` as the first release, the PR title check and the new PR rules below.
-  - Run release-please with GitHub's built-in token, and start the required checks on its PR.
-  - Allow GitHub Actions to create pull requests.
+  - Run release-please with a GitHub App scoped to Adwam so its PR runs the required checks without workflow approval.
   - Allow only squash merges, using the PR title and description.
   - Make the PR title check required on `master`.
-- **Owner:** don't merge the Release PR until production is set up (M6.12). Merging it tags the release and starts the production run.
-- **Done when:** a Release PR opens, runs CI and shows `1.0.0`.
+- **Owner:** set up the [Release Please GitHub App](release/ci-and-release.md#the-release-please-github-app) once. Merging the Release PR tags the release and starts the production run.
+- **Done when:** a Release PR opens at the right version and runs the required checks without manual workflow approval.
 
 ### M6.9 Production workflows
 
@@ -240,7 +239,7 @@ These are the workflows today. [CI and releases](release/ci-and-release.md) desc
 | `daily-health.yml` | Daily, and by hand | **Weather health**: the weather job and the Open-Meteo budget on staging, and on production once it exists. Manual runs also summarise push outcomes. |
 | `weekly-links.yml` | Weekly | The source link check |
 | `admin-pages.yml` | Admin page changes on `master`, and by hand | Builds both correction pages for GitHub Pages: production at `/adwam/`, or a waiting page until production exists, and staging at `/adwam/staging/` |
-| `release.yml` | Merges to `master` | release-please updates the **Release x.y.z** PR and starts CI and the PR title check on it. Merging that PR tags the release, runs the plan and the end-to-end tests, then automatically deploys the production server and sends the app bundle to Play internal testing. |
+| `release.yml` | Merges to `master` | release-please, signed in as the Release Please GitHub App, updates the **chore: release x.y.z** PR. The PR's checks start on their own. Merging that PR tags the release, runs the plan and the end-to-end tests, then automatically deploys the production server and sends the app bundle to Play internal testing. |
 | `ship-update.yml` | By hand, from `master` | **Ship update**: deploys the production server and publishes an over-the-air update to 10% of phones, or deploys the server only |
 | `production-rollout.yml` | By hand, from `master` | **Production rollout**: raises the rolling update to 50% or 100%, or undoes it |
 | `pr-title.yml` | Pull requests | Requires a type at the start of the PR title |
