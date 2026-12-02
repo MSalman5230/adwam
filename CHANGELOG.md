@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/MSalman5230/adwam/compare/v1.2.1...v1.3.0) (2026-12-02)
+
+
+### Features
+
+* bell logo for the app icon, notifications and launch screen, new Play screenshots and an All upcoming fix ([#236](https://github.com/MSalman5230/adwam/issues/236)) ([b3ea191](https://github.com/MSalman5230/adwam/commit/b3ea19178c97074684757823e51cf9ecd9a419e7))
+
 ## [1.2.1](https://github.com/MSalman5230/adwam/compare/v1.2.0...v1.2.1) (2026-12-01)
 
 
