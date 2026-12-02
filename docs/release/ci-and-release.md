@@ -54,6 +54,10 @@ Each environment holds its own secrets. Only `master` can deploy to any of them.
 | `production-monitor` | A read-only Supabase token and an Expo token with the Viewer role | `master` only, no approval. It's for checks and plans that change nothing. |
 | `github-pages` | Nothing | GitHub Pages deploys |
 
+Adwam needs no other environment. The old `release` environment was deleted, because the Release workflow's production job uses `production`.
+
+In the repository's Actions settings, **Allow GitHub Actions to create and approve pull requests** stays off. Release Please opens its PR as its GitHub App, and no workflow opens or approves pull requests with the built-in token.
+
 [Production setup, part 1](production-setup.md#part-1-github-environment-rules) shows how to set these rules.
 
 ## Staging
