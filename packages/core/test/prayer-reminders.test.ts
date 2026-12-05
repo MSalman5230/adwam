@@ -7,7 +7,7 @@ import { day } from '../src/day';
 import { keepShowing, laterFor, planNotifications, type NotificationState } from '../src/notifications';
 import { prayerReminder, reminderPrayers, type PrayerReminderCopy } from '../src/prayer-reminders';
 import { applyPreset, presetOf, pushEstimate } from '../src/presets';
-import { level, reminderOccurrences } from '../src/rules';
+import { chosenLevel, level, mixedLevels, occurrenceEnabled, reminderOccurrences } from '../src/rules';
 import { todayState, upcomingRows } from '../src/views';
 
 const { sunnahs } = await checkedContent();
@@ -63,6 +63,17 @@ it('keeps each prayer open until the next prayer time, sunrise for Fajr, and the
   ]);
   // adhan's middle of the night: halfway from Maghrib to the next Fajr.
   expect(Math.abs(times.midnight - (times.maghrib + (tomorrow.fajr - times.maghrib) / 2))).toBeLessThanOrEqual(MINUTE_MS);
+});
+
+it('keeps ʿIshāʾ until Fajr, with its last push 15 minutes before, when the user chooses Fajr', () => {
+  const untilFajr = { ...calendar, prayer: { ...calendar.prayer, ishaEnd: 'fajr' } } as const;
+  const state = { ...pushing, calendar: untilFajr };
+  const tomorrow = day(isoAdd(date, 1), untilFajr).times;
+  const isha = reminderOccurrences(date, state).find(({ key }) => key === `prayers.isha:${date}`);
+  expect([isha?.start, isha?.end]).toEqual([times.isha, tomorrow.fajr]);
+  const ending = planNotifications(times.isha - MINUTE_MS, state).find(({ id }) => id === `prayers.isha:${date}|ending`);
+  expect(ending?.at).toBe(tomorrow.fajr - minutes(15));
+  expect(ending?.keepUntil).toBe(tomorrow.fajr);
 });
 
 it('keeps ʿIshāʾ until Fajr on nights it begins after the middle of the night', () => {
@@ -257,4 +268,46 @@ it('leaves the prayer reminder out of the presets and the weekly estimate', () =
   expect(applyPreset({ ...pushing, preferences: { choice: {} } }, 'recommended').choice).toEqual({});
   const onlyPrayers = { ...pushing, preferences: { ...inapp, choice: { ...inapp.choice } } };
   expect(pushEstimate(onlyPrayers, year)).toMatchObject({ daily: 5, weekly: 0, none: false });
+});
+
+it('gives each prayer its own choice, falling back to the prayer reminder’s choice', () => {
+  const year = 1448;
+  const choice = { prayers: 'push', 'prayers.fajr': 'off', 'prayers.isha': 'inapp' } as const;
+  const state = { ...pushing, preferences: { ...pushing.preferences, choice } };
+  const shown = reminderOccurrences(date, state).filter(({ entry }) => entry.id === 'prayers');
+  const enabled = shown.filter((occurrence) => occurrenceEnabled(occurrence, state)).map(({ definition }) => definition.key);
+  expect(enabled).toEqual(['dhuhr', 'asr', 'maghrib', 'isha']);
+  const plan = planNotifications(times.fajr - MINUTE_MS, state);
+  expect(firstPushes(plan).filter(({ id }) => id.endsWith(`${date}|main`)).map(({ id }) => id.split('.')[1]?.split(':')[0]))
+    .toEqual(['dhuhr', 'asr', 'maghrib']);
+  expect(level(state, 'prayers', year)).toBe('push');
+  expect(mixedLevels(prayers, state.preferences)).toBe(true);
+  expect(pushEstimate(state, year)).toMatchObject({ daily: 3 });
+  expect(applyPreset(state, 'inapp').choice).toMatchObject(choice);
+  expect(presetOf(state)).toBe('recommended');
+
+  const onlyMaghrib = { ...pushing, preferences: { ...pushing.preferences, choice: { 'prayers.maghrib': 'push' } } } as const;
+  expect(chosenLevel(prayers, onlyMaghrib.preferences)).toBe('push');
+  expect(chosenLevel(prayers, onlyMaghrib.preferences, 'fajr')).toBe('off');
+  expect(firstPushes(planNotifications(times.fajr - MINUTE_MS, onlyMaghrib)).map(({ id }) => id))
+    .toEqual(expect.arrayContaining([`prayers.maghrib:${date}|main`]));
+  expect(firstPushes(planNotifications(times.fajr - MINUTE_MS, onlyMaghrib)).every(({ id }) => id.startsWith('prayers.maghrib:'))).toBe(true);
+  expect(mixedLevels(prayers, pushing.preferences)).toBe(false);
+});
+
+it('shows Qiyām al-Layl from the last third of the night until Fajr, and pushes only when chosen', () => {
+  const tomorrow = day(isoAdd(date, 1), calendar).times;
+  expect(Math.abs(times.lastThird - (times.maghrib + (tomorrow.fajr - times.maghrib) * 2 / 3))).toBeLessThanOrEqual(MINUTE_MS);
+  const qiyam = (state: NotificationState) => reminderOccurrences(date, state).find(({ entry }) => entry.id === 'qiyam');
+  expect(qiyam(pushing)).toMatchObject({ key: `qiyam:${date}`, start: times.lastThird, end: tomorrow.fajr });
+  expect(level(pushing, 'qiyam', 1448)).toBe('inapp');
+  expect(planNotifications(times.isha, pushing).some(({ id }) => id.startsWith('qiyam:'))).toBe(false);
+
+  const chosen = { ...pushing, preferences: { ...pushing.preferences, choice: { ...pushing.preferences.choice, qiyam: 'push' } } } as const;
+  const push = planNotifications(times.isha, chosen).find(({ id }) => id === `qiyam:${date}|main`);
+  // It comes at the start of the last third, in quiet hours, and stays until Done or Fajr, like a prayer push.
+  expect(push).toMatchObject({ at: times.lastThird, channel: 'daily', keepUntil: tomorrow.fajr, buttons: ['done', 'later'] });
+  expect(planNotifications(times.isha, chosen).some(({ id }) => id === `qiyam:${date}|ending`)).toBe(false);
+  expect(pushEstimate(chosen, 1448)).toMatchObject({ daily: 5, night: true, none: false });
+  expect(pushEstimate(pushing, 1448)).toMatchObject({ night: false });
 });

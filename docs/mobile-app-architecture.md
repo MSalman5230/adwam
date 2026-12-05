@@ -96,7 +96,7 @@ Rules for this package:
 
 | Module | What it does | Prototype code it replaces |
 |---|---|---|
-| `prayer` | The five prayers, sunrise and the middle of the night, for each calculation method and ʿAṣr rule, with high-latitude rules | `PT.compute`, replaced by adhan-js |
+| `prayer` | The five prayers, sunrise, and the middle and last third of the night, for each calculation method and ʿAṣr rule, with high-latitude rules, the user's adjustments and where ʿIshāʾ ends | `PT.compute`, replaced by adhan-js |
 | `hijri` | Umm al-Qura and tabular months, the ±1 shift, accepted corrections, the day turning at Maghrib | `hijriRaw`, `hijriOf`, `effHijri` |
 | `day` | Prayer times and the Hijri date for a calendar date in a time zone | `dayInfo` |
 | `rules` | Each item's level, the pause, whether a push is allowed, the fasting rules | `level`, `paused`, `pushAllowed`, `visibleOcc`, `fastingAllowed` |
@@ -172,7 +172,7 @@ apps/mobile/
 
 | Store | What it holds | Saved on the phone |
 |---|---|---|
-| settings | Place, prayer method, ʿAṣr rule, Jumuʿah time, Hijri method and shift, accepted corrections, quiet hours and whether eclipses and prayer times may notify in them, theme, reminder choices including prayer times, group switches, pause, the uḍḥiyah answer for each Hijri year | Yes |
+| settings | Place, prayer method, ʿAṣr rule, ʿIshāʾ end, prayer-time adjustments, Jumuʿah time, Hijri method and shift, accepted corrections, quiet hours and whether eclipses and prayer times may notify in them, theme, reminder choices including each prayer's own (`prayers.fajr` and so on), group switches, pause, the uḍḥiyah answer for each Hijri year | Yes |
 | trackers | Done ticks, fasting log, make-up count, dismissed notices | Yes |
 | server | Offered corrections and the user's answers, current weather events, last sync time | Yes, as a cache |
 | clock | The current minute. In test builds, the debug screen can change it. | No |
@@ -192,8 +192,10 @@ One function does all the scheduling, and it runs often:
 Details:
 
 - **How far ahead:** 60 days on Android, at most about 150 notifications. On iOS, at most 60 waiting at once, leaving room for Later. A user who doesn't open the app for a month still gets reminders.
-- **Prayer times** come five a day, so they're planned 14 days ahead on Android, outside the 150, and 3 days ahead on iOS, inside the 60. The background task tops them up. Their times come from the same settings as everything else, so a new calculation method, ʿAṣr rule or place gives new times, and `syncSchedule()` replaces each prayer push whose time changed.
-- **Each prayer's time** runs to the next prayer, to sunrise for Fajr, and to the middle of the night for ʿIshāʾ. The middle of the night is adhan's `SunnahTimes.middleOfTheNight`, halfway from Maghrib to the next Fajr. Far north in summer, ʿIshāʾ can begin after it, and then ʿIshāʾ runs to Fajr.
+- **Prayer times** come five a day, so they're planned 14 days ahead on Android, outside the 150, and 3 days ahead on iOS, inside the 60. The background task tops them up. Their times come from the same settings as everything else, so a new calculation method, ʿAṣr rule, ʿIshāʾ end, adjustment or place gives new times, and `syncSchedule()` replaces each prayer push whose time changed.
+- **Each prayer's time** runs to the next prayer, to sunrise for Fajr, and for ʿIshāʾ to the time point `ishaEnd`: the middle of the night by default, or the next Fajr when the user chooses it. The middle of the night is adhan's `SunnahTimes.middleOfTheNight`, halfway from Maghrib to the next Fajr. Far north in summer, ʿIshāʾ can begin after it, and then ʿIshāʾ runs to Fajr.
+- **Qiyām al-Layl** is a content entry in the `daily` group, so it shares the prayer pushes' channel, planning window, quiet-hours rule and staying until Done. Its window runs from the time point `lastThird`, adhan's `SunnahTimes.lastThirdOfTheNight`, to the next Fajr.
+- **Adjustments** go to adhan's `adjustments`, in whole minutes from −30 to 30. adhan applies them before it derives the middle of the night, so every time point, every reminder timed from a prayer, and the middle of the night follow them.
 - **A second prayer push** comes 15 minutes before the prayer's time ends, with only a Done button, if the prayer isn't done. It's skipped when it would come less than 15 minutes after the first push, which happens when a prayer's time lasts under 30 minutes or quiet hours hold both. Later never lands after it.
 - **Prayer pushes stay until Done.** On Android they're ongoing notifications: they can't be swiped away on the lock screen, Clear all leaves them, and opening the app from one keeps it. Since Android 14, users can swipe ongoing notifications away on an unlocked phone. Adwam's notification receiver then shows the push again after 3 seconds, on the same channel, so it alerts again. Each push carries `keepUntil`, and Android removes it then: the first push when its second push arrives, the second when the prayer's time ends. Approximate alarms can fire up to an hour late, so a prayer push that arrives after its `keepUntil` isn't shown. `syncSchedule()` also removes delivered prayer pushes that are done, past their time, or no longer wanted. That covers a tick on Today and a change to the prayer-time reminder.
 - **Approximate timing,** with no exact-alarm permission. A build check fails if `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` gets into the app's permissions.

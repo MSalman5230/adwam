@@ -27,8 +27,11 @@ const copy: PrayerReminderCopy = {
   prayers: Object.fromEntries(reminderPrayers.map((prayer) => [prayer, prayerCopy(prayer)])) as PrayerReminderCopy['prayers'],
 };
 
-/** The prayer-time reminder, built from the user's prayer times rather than read from the content files. */
-export const prayerEntry: GroupedSunnah = prayerReminder(copy);
+/**
+ * The prayer-time reminder, built from the user's prayer times rather than read from the content files.
+ * Its notes and evidence, on when ʿIshāʾ ends, come from the content's built-in.yaml when it ships.
+ */
+export const prayerEntry: GroupedSunnah = prayerReminder(copy, catalog.builtIn?.find(({ id }) => id === prayerReminderId));
 
 /** Every reminder the app offers: the content catalogue plus the built-in prayer-time reminder. */
 export const reminderCatalog: readonly GroupedSunnah[] = [...catalog.sunnahs, prayerEntry];

@@ -1,9 +1,12 @@
-import { civil, day, effectiveHijri, MINUTE_MS, prayerMethodAngles, suggestedPrayerMethod } from '@adwam/core';
+import {
+  adjustableTimes, civil, day, effectiveHijri, isoAdd, MINUTE_MS, prayerAdjustmentLimit, prayerMethodAngles, suggestedPrayerMethod,
+  type AdjustableTime,
+} from '@adwam/core';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ListRow, OptionRow } from '../components/cards';
-import { Button, Chip, Segmented } from '../components/controls';
+import { Expandable, ListRow, OptionRow } from '../components/cards';
+import { Button, Chip, Segmented, Stepper } from '../components/controls';
 import { Sheet } from '../components/overlays';
 import { t, type MessageFormat } from '../language/messages';
 import { CitySearch } from '../location/CityPicker';
@@ -79,25 +82,90 @@ export function LocationSheet({ onClose, update }: CloseProps & { update: EditSe
   );
 }
 
-export function PrayerSheet({ settings, location, now, format, update, onClose }: TimeContext) {
+type PrayerSection = 'method' | 'asr' | 'isha' | 'adjust';
+
+/**
+ * The calculation method, the ʿAṣr rule, where ʿIshāʾ ends and the user's adjustments, as sections that open one
+ * at a time. `onEvidence` opens the Prayer times detail screen, which explains the two ends of ʿIshāʾ. It's left
+ * out when that screen has no evidence to show.
+ */
+export function PrayerSheet({ settings, location, now, format, update, onClose, onEvidence }: TimeContext & { onEvidence?: () => void }) {
+  const { palette } = useTheme();
+  const [open, setOpen] = useState<PrayerSection>();
+  const toggle = (section: PrayerSection) => setOpen(open === section ? undefined : section);
+  const { prayer } = settings;
+  const calendar = { place: location, prayer, hijri: settings.hijri };
   const today = civil(now, location.timeZone).iso;
-  const { times } = day(today, { place: location, prayer: settings.prayer, hijri: settings.hijri });
+  const { times } = day(today, calendar);
+  const nextFajr = day(isoAdd(today, 1), calendar).times.fajr;
   const suggested = suggestedPrayerMethod(location.countryCode);
+  const setPrayer = (change: Partial<Settings['prayer']>) => update((value) => ({ ...value, prayer: { ...value.prayer, ...change } }));
+  const setAdjustment = (name: AdjustableTime, minutes: number) => update((value) => {
+    const adjust = { ...value.prayer.adjust };
+    if (minutes) adjust[name] = minutes;
+    else delete adjust[name];
+    return { ...value, prayer: { ...value.prayer, adjust } };
+  });
+  const signed = (minutes: number) => t(
+    minutes > 0 ? 'sheet.prayer.minutesLater' : minutes < 0 ? 'sheet.prayer.minutesEarlier' : 'sheet.prayer.minutesNone',
+    { count: Math.abs(minutes) },
+  );
+  const timeName = (name: AdjustableTime) => t(`sheet.prayer.times.${name}`);
+  const adjusted = adjustableTimes.filter((name) => prayer.adjust[name]);
+  const ishaFajr = prayer.ishaEnd === 'fajr';
   return (
     <Sheet open title={t('sheet.prayer.title')} lead={t('sheet.prayer.body', {
       city: location.name, method: t(`settings.prayerMethodsShort.${suggested}`),
     })} onClose={onClose}>
-      <FieldLabel>{t('sheet.prayer.method')}</FieldLabel>
-      {prayerMethods.map((method) => {
-        const angles = prayerMethodAngles(method);
-        return <OptionRow key={method} title={t(`sheet.prayer.methods.${method}`)} selected={settings.prayer.method === method}
-          subtitle={t(angles.minutes ? 'sheet.prayer.interval' : 'sheet.prayer.angles', angles)}
-          onPress={() => update((value) => ({ ...value, prayer: { ...value.prayer, method } }))} />;
-      })}
-      <FieldLabel>{t('sheet.prayer.asr')}</FieldLabel>
-      <Segmented label={t('sheet.prayer.asr')} value={settings.prayer.asr}
-        options={[{ value: 'standard', label: t('sheet.prayer.standard') }, { value: 'hanafi', label: t('sheet.prayer.hanafi') }]}
-        onChange={(asr) => update((value) => ({ ...value, prayer: { ...value.prayer, asr } }))} />
+      <View style={styles.sections}>
+        <Expandable testID="prayer-method" title={t('sheet.prayer.method')} subtitle={t(`sheet.prayer.methods.${prayer.method}`)}
+          open={open === 'method'} onToggle={() => toggle('method')}>
+          {prayerMethods.map((method) => {
+            const angles = prayerMethodAngles(method);
+            return <OptionRow key={method} title={t(`sheet.prayer.methods.${method}`)} selected={prayer.method === method}
+              subtitle={t(angles.minutes ? 'sheet.prayer.interval' : 'sheet.prayer.angles', angles)}
+              onPress={() => setPrayer({ method })} />;
+          })}
+        </Expandable>
+        <Expandable testID="prayer-asr" title={t('sheet.prayer.asr')}
+          subtitle={t(prayer.asr === 'hanafi' ? 'sheet.prayer.asrHanafiDetail' : 'sheet.prayer.asrStandardDetail')}
+          open={open === 'asr'} onToggle={() => toggle('asr')}>
+          <View style={styles.sectionTop}>
+            <Segmented label={t('sheet.prayer.asr')} value={prayer.asr}
+              options={[{ value: 'standard', label: t('sheet.prayer.standard') }, { value: 'hanafi', label: t('sheet.prayer.hanafi') }]}
+              onChange={(asr) => setPrayer({ asr })} />
+          </View>
+        </Expandable>
+        <Expandable testID="prayer-isha" title={t('sheet.prayer.ishaEnd')}
+          subtitle={ishaFajr ? t('sheet.prayer.ishaEndFajr', { time: nextFajr }, format) : t('sheet.prayer.ishaEndMiddle', { time: times.midnight }, format)}
+          open={open === 'isha'} onToggle={() => toggle('isha')}>
+          <OptionRow title={t('sheet.prayer.ishaMiddle')} subtitle={t('sheet.prayer.ishaMiddleDetail', { time: times.midnight }, format)}
+            selected={!ishaFajr} onPress={() => setPrayer({ ishaEnd: 'middle' })} />
+          <OptionRow title={t('sheet.prayer.ishaFajr')} subtitle={t('sheet.prayer.ishaFajrDetail', { time: nextFajr }, format)}
+            selected={ishaFajr} onPress={() => setPrayer({ ishaEnd: 'fajr' })} />
+          <Prose style={[typography.caption, styles.note, { color: palette.ink2 }]}>{t('sheet.prayer.ishaNote')}</Prose>
+          {onEvidence && <Button label={t('sheet.prayer.evidence')} icon="chevron_right" iconPosition="end" variant="text" small onPress={onEvidence} />}
+        </Expandable>
+        <Expandable testID="prayer-adjust" title={t('sheet.prayer.adjust')}
+          subtitle={adjusted.length
+            ? adjusted.map((name) => t('sheet.prayer.adjustChange', { name: timeName(name), change: signed(prayer.adjust[name] ?? 0) })).join(', ')
+            : t('sheet.prayer.adjustNone')}
+          open={open === 'adjust'} onToggle={() => toggle('adjust')}>
+          <Prose style={[typography.caption, styles.note, { color: palette.ink2 }]}>{t('sheet.prayer.adjustNote')}</Prose>
+          {adjustableTimes.map((name, index) => (
+            <View key={name} style={[styles.adjustment, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hair }]}>
+              <View style={styles.adjustmentText}>
+                <Prose style={typography.listTitle}>{timeName(name)}</Prose>
+                <Prose style={[typography.caption, { color: palette.ink2 }]}>{t('sheet.prayer.adjustToday', { time: times[name] }, format)}</Prose>
+              </View>
+              <Stepper compact value={prayer.adjust[name] ?? 0} min={-prayerAdjustmentLimit} max={prayerAdjustmentLimit} display={signed}
+                fewerLabel={t('sheet.prayer.earlier', { name: timeName(name) })} moreLabel={t('sheet.prayer.later', { name: timeName(name) })}
+                onChange={(minutes) => setAdjustment(name, minutes)} />
+            </View>
+          ))}
+          {adjusted.length > 0 && <Button label={t('common.reset')} icon="restart_alt" variant="text" small onPress={() => setPrayer({ adjust: {} })} />}
+        </Expandable>
+      </View>
       <Preview title={t('sheet.prayer.previewTitle', { city: location.name })}>
         {t('sheet.prayer.preview', { asr: times.asr, maghrib: times.maghrib }, format)}
       </Preview>
@@ -179,6 +247,11 @@ const styles = StyleSheet.create({
   preview: { marginTop: 16, padding: 12, borderRadius: 12, gap: 3 },
   hint: { marginTop: 12 },
   topSpace: { marginTop: 16 },
+  sections: { marginTop: 6 },
+  sectionTop: { marginTop: 10 },
+  note: { marginTop: 10, marginBottom: 4 },
+  adjustment: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  adjustmentText: { flex: 1, minWidth: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   correction: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   correctionText: { flex: 1 },

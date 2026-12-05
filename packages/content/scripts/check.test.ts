@@ -175,6 +175,25 @@ describe('content validation', () => {
     );
   });
 
+  it('ships built-in notes and evidence like a Sunnah, and checks their references', async () => {
+    const reference = quranSchema.parse({ id: 'quran-2-185', surah: 2, ayah: 185, url: 'https://quran.com/2/185' });
+    const data = content([]);
+    data.evidence.quran = [reference];
+    data.builtIn = [{ id: 'prayers', status: 'review', notes: ['Scholars differ.'], evidence: [reference.id] }];
+    await expect(validateContent(data, noCopies)).resolves.toEqual([]);
+    expect(selectContent(data, true)).toMatchObject({ builtIn: data.builtIn, evidence: { quran: [reference] } });
+    expect(selectContent(data, false)).toMatchObject({ builtIn: [], evidence: { quran: [] } });
+    await expect(validateContent(data, noCopies, true)).resolves.toEqual(expect.arrayContaining([
+      'prayers: release content must be published',
+      'quran-2-185: release evidence needs a reviewer and date',
+    ]));
+    data.builtIn = [{ id: 'prayers', status: 'review', notes: ["Qur'an"], evidence: ['missing'] }];
+    await expect(validateContent(data, noCopies)).resolves.toEqual([
+      'prayers: unknown evidence ID missing',
+      "prayers: use modifier letters for ayn and hamzah in Qur'an",
+    ]);
+  });
+
   it('includes review entries only in development and requires publication for a release', async () => {
     expect(selectContent(content(), false).sunnahs).toEqual([]);
     expect(selectContent(content(), true).sunnahs).toEqual([entry]);

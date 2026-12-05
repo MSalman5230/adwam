@@ -392,6 +392,13 @@ button{font:inherit;color:inherit}
 .grp.open .grp-h .chev{transform:rotate(180deg)}
 .grp-b{border-top:1px solid var(--hair);padding:4px 16px 14px}
 .grp.off .grp-b{opacity:.5;pointer-events:none}
+.sheet .grp-h{min-height:56px}
+.adj{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid var(--hair)}
+.adj:first-child{border-top:0}
+.adj .tx{flex:1;min-width:0}
+.adj .t{font:500 15.5px/1.3 var(--sans)}
+.adj .s{font:400 13px/1.35 var(--sans);color:var(--ink-2);margin-top:2px}
+.adj .stepper b{min-width:56px;font-size:14.5px}
 .ri{padding:12px 0 2px}
 .ri+.ri{border-top:1px solid var(--hair);margin-top:12px}
 .ri .t{font:650 15.5px/1.3 var(--serif);display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -410,7 +417,12 @@ button{font:inherit;color:inherit}
 .prayers .t{min-height:48px;display:flex;align-items:center;gap:8px;font:650 17px/1.25 var(--serif);cursor:pointer}
 .prayers .t .ms{font-size:18px;color:var(--ink-3)}
 .prayers .s{font:400 13.5px/1.35 var(--sans);color:var(--ink-2)}
-.prayers .seg{margin-top:10px}
+.prayers .seg{margin-top:8px}
+.prayers .prow{padding:10px 0;border-top:1px solid var(--hair)}
+.prayers .prow:first-of-type{border-top:0}
+.prayers .pn{font:500 15.5px/1.3 var(--sans)}
+.prayers .night .pn{display:flex;align-items:center;gap:6px;cursor:pointer}
+.prayers .night .pn .ms{font-size:18px;color:var(--ink-3)}
 
 /* about */
 .about-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 0 22px;border-bottom:1px solid var(--gold-line)}
@@ -923,13 +935,24 @@ const ITEMS = {
     what:['Missed Ramadan fasts are obligatory to make up. ʿĀʾishah made hers up in Shaʿbān.','Log each one here. At zero, this card leaves Today.'],
     when:'All through Shaʿbān, and on the Shawwāl card.',
     sources:[s('Bukhārī 1950', SN('bukhari:1950'))]},
-  /* Prayer times: built into the app, not read from a content file, so it has no sources */
+  /* Prayer times: built into the app, not read from a content file. Its notes and sources, on when ʿIshāʾ ends,
+     come from the content's built-in.yaml. */
   prayers: {group:'daily', name:'Prayer times', tier:'push', def:'off',
     short:'Mark it done once you’ve prayed.',
-    what:['A card on Today as each of the five daily prayers begins, so you can mark it done once you’ve prayed. Each card stays until the next prayer time, until sunrise for Fajr, and until the middle of the night for ʿIshāʾ.'],
+    what:['A card on Today as each of the five daily prayers begins, so you can mark it done once you’ve prayed. Each card stays until the next prayer time, until sunrise for Fajr, and until the middle of the night for ʿIshāʾ, or Fajr if you choose.'],
+    notes:['Scholars differ on when ʿIshāʾ ends. Some hold that its time ends at the middle of the night, as in Muslim 612a. Most hold that it can still be prayed until Fajr, because a prayer’s time lasts until the next prayer’s time comes, as in Nasāʾī 616. Many of them say its preferred time ends at the middle of the night.',
+      'Adwam ends ʿIshāʾ at the middle of the night unless you choose Fajr in Settings, under Prayer times. Either way, its card and its last push follow your choice.'],
     when:'Every day, at each prayer time. The times follow your location and prayer settings.',
     pushNote:'A push as each prayer time begins, and another 15 minutes before its time ends if you haven’t marked it done. Each stays until you tap Done or the time ends.',
-    sources:[]},
+    sources:[s('Muslim 612a', SN('muslim:612a')), s('Bukhārī 572', SN('bukhari:572')), s('Nasāʾī 616', SN('nasai:616'), 'Ṣaḥīḥ (Darussalam)'), s('Muslim 638c', SN('muslim:638c'))]},
+  /* Qiyām al-Layl sits with the prayer times and uses their channel, so its push can come in quiet hours */
+  qiyam: {group:'daily', name:'Qiyām al-Layl', tier:'push', def:'inapp',
+    short:'Pray at night, and make duʿāʾ in its last third.',
+    what:['Pray voluntary prayer at night. It is the best prayer after the obligatory ones.', 'In the last third of the night, make duʿāʾ and ask forgiveness. Our Lord descends to the lowest heaven then, answering those who call on Him.'],
+    notes:['The last third is counted from Maghrib to the next Fajr, using your prayer times and any adjustments.'],
+    when:'Every night, from the start of the last third of the night until Fajr.',
+    pushNote:'A push as the last third of the night begins. Like prayer pushes, it can come during quiet hours unless you hold them.',
+    sources:[s('Bukhārī 1145', SN('bukhari:1145')), s('Tirmidhī 3579', SN('tirmidhi:3579'), 'Ṣaḥīḥ (Darussalam)'), s('Muslim 1163a', SN('muslim:1163a'))]},
 };
 const GROUPS = [
   {id:'weekly', name:'Weekly'},
@@ -961,7 +984,7 @@ function defaults() {
   return {
     v: 1, setupDone: false, step: 1, setupPreset: 'recommended', setupPrayers: 'push',
     tab: 'today', stack: [],
-    city: 'london', locMode: 'current', method: 'mwl', asr: 'standard', jumuah: {mode: 'fixed', time: '13:30'},
+    city: 'london', locMode: 'current', method: 'mwl', asr: 'standard', ishaEnd: 'middle', adjust: {}, jumuah: {mode: 'fixed', time: '13:30'},
     hijriMethod: 'umalqura', hijriShift: 0, quiet: {start: '22:00', end: '07:00'}, eclipseQuiet: false, prayerQuiet: true,
     udhiyah: null, theme: 'system', notif: 'unset', channels: Object.fromEntries(CHANNELS.map(c => [c.id, true])),
     correctionChoice: null, usagePrompt: false, usageStats: false, crashReports: true,
@@ -971,7 +994,7 @@ function defaults() {
   };
 }
 let S = load();
-const UI = {sheet: null, dialog: null, shade: false, anim: null, snackTimer: null, headsTimer: null, scroll: {}, moved: null, query: '', reportText: '', locBusy: false};
+const UI = {prayerOpen: null, sheet: null, dialog: null, shade: false, anim: null, snackTimer: null, headsTimer: null, scroll: {}, moved: null, query: '', reportText: '', locBusy: false};
 function load() {
   try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) return Object.assign(defaults(), o); } } catch (e) {}
   return defaults();
@@ -983,7 +1006,7 @@ function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localSto
    Calendar engine
    ========================================================= */
 const city = () => CITIES[S.city] || CITIES.london;
-const cfgKey = () => [S.city, S.method, S.asr, S.jumuah.mode, S.jumuah.time, S.hijriMethod, S.hijriShift, S.udhiyah, S.correctionChoice].join('|');
+const cfgKey = () => [S.city, S.method, S.asr, S.ishaEnd, JSON.stringify(S.adjust), S.jumuah.mode, S.jumuah.time, S.hijriMethod, S.hijriShift, S.udhiyah, S.correctionChoice].join('|');
 let CACHE = {key: '', day: {}, occ: {}};
 function cache() { const k = cfgKey(); if (CACHE.key !== k) CACHE = {key: k, day: {}, occ: {}}; return CACHE; }
 const HFMT = {};
@@ -1004,10 +1027,27 @@ function hijriOf(iso) {
   }
   return calculatedHijri(iso);
 }
+const ADJUSTABLE = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const TIME_NAMES = {fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Ẓuhr', asr: 'ʿAṣr', maghrib: 'Maghrib', isha: 'ʿIshāʾ'};
+const middleOfNight = iso => { const t = dayInfo(iso).t, n = dayInfo(isoAdd(iso, 1)).t; return Math.round((t.maghrib + (n.fajr - t.maghrib) / 2) / MIN) * MIN; };
+/* where ʿIshāʾ ends: the middle of the night, or the next Fajr if the user chooses. Far north in summer ʿIshāʾ can
+   begin after the middle of the night, and then it lasts until Fajr either way. */
+function ishaEnd(iso) {
+  const t = dayInfo(iso).t, fajr = dayInfo(isoAdd(iso, 1)).t.fajr, middle = middleOfNight(iso);
+  return S.ishaEnd === 'fajr' || !(middle > t.isha) ? fajr : middle;
+}
+function prayerSummary() {
+  const parts = [METHODS[S.method].short, `ʿAṣr ${S.asr === 'hanafi' ? 'Ḥanafī' : 'standard'}`];
+  if (S.ishaEnd === 'fajr') parts.push('ʿIshāʾ until Fajr');
+  if (ADJUSTABLE.some(k => S.adjust[k])) parts.push('adjusted');
+  return parts.join(' · ');
+}
 function dayInfo(iso) {
   const C = cache(); if (C.day[iso]) return C.day[iso];
   const c = city(), [y, m, d] = isoParts(iso);
   const t = PT.compute(y, m, d, c.lat, c.lng, METHODS[S.method], S.asr === 'hanafi' ? 2 : 1);
+  /* the user's adjustments move each time by whole minutes, so everything timed from it moves too */
+  for (const k of ADJUSTABLE) if (S.adjust[k]) t[k] += S.adjust[k] * MIN;
   t.jumuah = S.jumuah.mode === 'dhuhr' ? t.dhuhr : localToMs(iso, toMin(S.jumuah.time), c.tz);
   return (C.day[iso] = {iso, wd: wdOf(iso), t, h: hijriOf(iso)});
 }
@@ -1016,8 +1056,14 @@ function effHijri() { const D = dayInfo(S.date); const after = nowMs() >= D.t.ma
 const fastingAllowed = h => !(h.hm === 9) && !(h.hm === 10 && h.hd === 1) && !(h.hm === 12 && h.hd >= 10 && h.hd <= 13);
 const hijriLabel = h => `${h.hd} ${HM[h.hm]}`;
 
+/* each prayer can have its own choice, saved as prayers.fajr and so on, falling back to the prayer reminder's choice */
+const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Ẓuhr'], ['asr', 'ʿAṣr'], ['maghrib', 'Maghrib'], ['isha', 'ʿIshāʾ']];
+const RANK = {off: 0, inapp: 1, push: 2};
+const prayerLevel = k => S.choice['prayers.' + k] || S.choice.prayers || ITEMS.prayers.def;
+const occLevel = o => o.prayer ? prayerLevel(o.prayer) : level(o.item);
 function level(id) {
   const it = ITEMS[id]; if (!it) return 'off';
+  if (id === 'prayers') return PRAYERS.map(([k]) => prayerLevel(k)).reduce((a, b) => RANK[b] > RANK[a] ? b : a, 'off');
   if (id === 'makeup') return level('shaban') === 'off' && level('shawwal6') === 'off' ? 'off' : 'inapp';
   if (it.group !== 'disputed' && S.groupOn[it.group] === false) return 'off';
   let c = S.choice[id] || it.def || it.tier;
@@ -1026,7 +1072,7 @@ function level(id) {
   return c;
 }
 const paused = () => !!S.pause && (!S.pause.until || S.date <= S.pause.until);
-const pushAllowed = o => level(o.item) === 'push' && S.notif === 'granted' && S.channels[ITEMS[o.item].group] !== false && !(o.fast && paused());
+const pushAllowed = o => occLevel(o) === 'push' && S.notif === 'granted' && S.channels[ITEMS[o.item].group] !== false && !(o.fast && paused());
 /* the end of the quiet hours an instant falls in, or null outside them */
 function quietEnd(ms) {
   const {iso, min} = civil(ms), a = toMin(S.quiet.start), b = toMin(S.quiet.end);
@@ -1100,13 +1146,15 @@ function occsForDay(iso) {
   if (hm === 12 && hd === 10) add({item: 'eidAdha', title: 'Eid al-Aḍḥā', start: t.fajr, end: t.dhuhr, push: t.fajr + 20 * MIN, pushAnchor: 'after Fajr', startAnchor: 'after Fajr', noFast: true, check: 'done'});
   if (hm === 12 && hd >= 9 && hd <= 13) add({item: 'takbir', title: 'Takbīr after prayers', start: hd === 9 ? t.fajr : P.t.maghrib, end: hd === 13 ? t.asr + 30 * MIN : t.isha + 60 * MIN, series: `takbir:${hy}`, startAnchor: 'from Fajr', key: 'takbir:' + iso});
   if (hm === 12 && hd >= 11 && hd <= 13) add({item: 'takbir', title: 'Days of Tashrīq', start: P.t.maghrib, end: t.maghrib, series: `tashriq:${hy}`, noFast: true, kind: 'marker', key: 'tashriq:' + iso});
-  /* prayer times: each card lasts until the next prayer time, until sunrise for Fajr, and until the middle of the night
-     (halfway from Maghrib to Fajr) for ʿIshāʾ. Far north in summer ʿIshāʾ can begin after that, and then it lasts until Fajr.
+  /* prayer times: each card lasts until the next prayer time, until sunrise for Fajr, and for ʿIshāʾ until the end the
+     user chose (ishaEnd): the middle of the night (halfway from Maghrib to Fajr) or Fajr.
      A second push, "again", comes 15 minutes before the end if the prayer isn't done. */
-  const midnight = Math.round((t.maghrib + (N.t.fajr - t.maghrib) / 2) / MIN) * MIN;
-  for (const [k, title, end, endAnchor] of [['fajr', 'Fajr', t.sunrise, 'sunrise'], ['dhuhr', 'Ẓuhr', t.asr, 'ʿAṣr'], ['asr', 'ʿAṣr', t.maghrib, 'Maghrib'], ['maghrib', 'Maghrib', t.isha, 'ʿIshāʾ'], ['isha', 'ʿIshāʾ', midnight > t.isha ? midnight : N.t.fajr, null]]) {
-    add({item: 'prayers', title, start: t[k], end, push: t[k], again: end - 15 * MIN, startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
+  for (const [k, title, end, endAnchor] of [['fajr', 'Fajr', t.sunrise, 'sunrise'], ['dhuhr', 'Ẓuhr', t.asr, 'ʿAṣr'], ['asr', 'ʿAṣr', t.maghrib, 'Maghrib'], ['maghrib', 'Maghrib', t.isha, 'ʿIshāʾ'], ['isha', 'ʿIshāʾ', ishaEnd(iso), null]]) {
+    add({item: 'prayers', prayer: k, title, start: t[k], end, push: t[k], again: end - 15 * MIN, startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
   }
+  /* Qiyām al-Layl: from the start of the last third of the night, two thirds of the way from Maghrib to Fajr, until Fajr */
+  const lastThird = Math.round((t.maghrib + (N.t.fajr - t.maghrib) * 2 / 3) / MIN) * MIN;
+  add({item: 'qiyam', title: 'Qiyām al-Layl', start: lastThird, end: N.t.fajr, push: lastThird, startAnchor: 'time', endAnchor: 'Fajr', check: 'done', noComing: true, noUpcoming: true});
   return (C.occ[iso] = out);
 }
 function rainOcc() {
@@ -1119,7 +1167,7 @@ function monthFasts(hy, hm) { let n = 0; for (const d in S.fastLog) { if (!S.fas
 
 function visibleOcc(o) {
   if (o.kind === 'marker') return false;
-  if (level(o.item) === 'off') return false;
+  if (occLevel(o) === 'off') return false;
   if (o.fast && paused()) return false;
   if (o.tracker === 'shawwal' && shawwalCount(dayInfo(o.date).h.hy) >= 6 && !S.fastLog[o.date]) return false;
   return true;
@@ -1195,8 +1243,8 @@ function pushEstimate() {
   const mo = P('whiteDays') ? 1 : 0;
   let yr = 0; for (const id of itemsIn('yearly')) if (P(id)) yr += ITEMS[id].pushes || 1;
   const weather = ['rain', 'heavyRain', 'wind', 'eclipse'].some(P);
-  const daily = P('prayers') ? 5 : 0;
-  return {daily, wk, mo, yr, weather, none: !daily && !wk && !mo && !yr && !weather};
+  const daily = PRAYERS.filter(([k]) => prayerLevel(k) === 'push').length, night = P('qiyam');
+  return {daily, night, wk, mo, yr, weather, none: !daily && !night && !wk && !mo && !yr && !weather};
 }
 /* prayer times have their own setup question, so the presets leave them as they are */
 const followsPresets = id => !['disputed', 'daily'].includes(ITEMS[id].group);
@@ -1210,7 +1258,7 @@ function presetOf() {
   return 'custom';
 }
 function applyPreset(p) {
-  S.choice = S.choice.prayers ? {prayers: S.choice.prayers} : {}; S.groupOn = {weekly: true, monthly: true, yearly: true, weather: true};
+  S.choice = Object.fromEntries(Object.entries(S.choice).filter(([id]) => ITEMS[id.split('.')[0]]?.group === 'daily')); S.groupOn = {weekly: true, monthly: true, yearly: true, weather: true};
   if (p === 'inapp') for (const id in ITEMS) if (followsPresets(id) && (ITEMS[id].def || ITEMS[id].tier) === 'push') S.choice[id] = 'inapp';
 }
 function estimateText(e = pushEstimate()) {
@@ -1317,7 +1365,7 @@ function trackerHTML(o) {
   return '';
 }
 function cardHTML(o, now) {
-  const it = ITEMS[o.item], lv = level(o.pushItem || o.item), done = isDone(o);
+  const it = ITEMS[o.item], lv = o.prayer ? prayerLevel(o.prayer) : level(o.pushItem || o.item), done = isDone(o);
   const meta = activeMeta(o, now);
   const preFajr = o.fast && now < dayInfo(o.date).t.fajr;
   if (o.tracker === 'makeup') return makeupCard(o);
@@ -1475,7 +1523,9 @@ function renderDetail(r) {
   const dua = it.dua ? sec('Duʿāʾ') + `<div class="dua"><div class="ar" lang="ar">${it.dua.ar}</div><div class="tr">${esc(it.dua.tr)}</div><div class="en">${esc(it.dua.en)}</div><div class="acts"><button class="btn outlined sm" data-act="copy" data-v="${esc(it.dua.ar + '\n' + it.dua.tr + '\n' + it.dua.en)}">${I('content_copy')}Copy</button></div></div>` : '';
   const what = it.what.map(p => `<p class="body">${fmt(p)}</p>`).join('');
   const sources = !it.sources.length && !it.notes ? '' : sec('Sources') + (it.notes || []).map(n => `<p class="note">${fmt(n)}</p>`).join('') + `<div class="srcs" style="margin-top:${it.notes ? 10 : 0}px">${it.sources.map(evidenceRow).join('')}</div>`;
+  const mixed = r.item === 'prayers' && new Set(PRAYERS.map(([k]) => prayerLevel(k))).size > 1;
   const reminder = it.hidden ? '' : sec('Your reminder') + seg(reminderOpts(r.item), lv, 'choice', `data-item="${r.item}"`) + `<p class="cap">${
+    mixed ? 'Each prayer has its own choice, set on the Reminders screen. Choosing here sets all five.' :
     lv === 'off' ? (it.group !== 'disputed' && S.groupOn[it.group] === false ? `The ${GROUP_LABEL[it.group]} group is off in Settings.` : 'Off. No card and no notification.') :
     lv === 'inapp' ? (it.tier === 'push' ? 'Shows on Today during its window, with no notification.' : 'Shows on Today during its window. This one has no push time.') :
     esc(it.pushNote || 'A notification at its push time, and a card on Today.')}${r.item === 'hairNails' && S.udhiyah !== 'yes' ? ' Turns on only if you answer Yes to the uḍḥiyah question.' : ''}</p>`;
@@ -1520,7 +1570,7 @@ function renderSettings() {
     </div>
     <div class="glabel">Place and time</div><div class="list">
       ${row('location_on', 'Location', `${esc(city().name)} · ${S.locMode === 'current' ? 'current location' : 'chosen city'}`, 'sheet', 'city')}
-      ${row('schedule', 'Prayer times', `${METHODS[S.method].short} · ʿAṣr ${S.asr === 'hanafi' ? 'Ḥanafī' : 'standard'}`, 'sheet', 'prayer')}
+      ${row('schedule', 'Prayer times', prayerSummary(), 'sheet', 'prayer')}
       ${row('mosque', 'Jumuʿah time', jt, 'sheet', 'jumuah')}
       ${row('calendar_month', 'Hijri date', `${S.hijriMethod === 'civil' ? 'Tabular' : 'Umm al-Qura'} · ${shift}`, 'sheet', 'hijri')}
     </div>
@@ -1565,13 +1615,14 @@ function renderReminders() {
   return `<header class="appbar"><button class="iconbtn" data-act="back" aria-label="Back">${I('arrow_back')}</button><div class="ab-title">Reminders</div></header>
   <div class="scroll"><div class="ptitle"><h1>Reminders</h1><div class="sub">Each reminder can push, show only in the app, or stay off.</div></div>
     <div class="summary"><div class="over">This adds up to</div><div class="big">${e.none ? 'No pushes' : e.wk ? `About ${e.wk} push${e.wk === 1 ? '' : 'es'} a week` : 'No weekly pushes'}</div>
-      <div class="s">${e.none ? 'Everything still shows on Today.' : [e.daily ? `${e.daily} prayer time${e.daily === 1 ? '' : 's'} a day` : '', e.mo ? `${e.mo} a month` : '', e.yr ? `${e.yr} a year` : '', e.weather ? 'weather when it matters' : ''].filter(Boolean).join(' · ').replace(/^./, c => 'Plus ' + c) || 'Nothing else.'}</div>
+      <div class="s">${e.none ? 'Everything still shows on Today.' : [e.daily ? `${e.daily} prayer time${e.daily === 1 ? '' : 's'} a day` : '', e.night ? 'Qiyām each night' : '', e.mo ? `${e.mo} a month` : '', e.yr ? `${e.yr} a year` : '', e.weather ? 'weather when it matters' : ''].filter(Boolean).join(' · ').replace(/^./, c => 'Plus ' + c) || 'Nothing else.'}</div>
       ${seg([['recommended', 'Recommended'], ['inapp', 'In-app only']], p, 'preset')}
       ${p === 'custom' ? `<div class="custom"><span class="cap" style="margin:0">Custom choices</span><button class="btn text" data-act="preset" data-v="recommended">${I('restart_alt')}Reset</button></div>` : ''}
     </div>
     <section class="prayers"><div class="t" data-act="open" data-item="prayers" role="button" tabindex="0">Prayer times${I('chevron_right')}</div>
-      <div class="s" aria-live="polite">${{push: 'A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
-      ${seg(reminderOpts('prayers'), lp, 'choice', 'data-item="prayers"')}</section>
+      <div class="s" aria-live="polite">${new Set(PRAYERS.map(([k]) => prayerLevel(k))).size > 1 ? 'Each prayer has its own choice below. Push sends a push as it begins, and another before it ends if it isn’t done.' : {push: 'A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
+      ${PRAYERS.map(([k, name]) => `<div class="prow"><div class="pn">${name}</div>${seg(reminderOpts('prayers'), prayerLevel(k), 'pchoice', `data-k="${k}"`)}</div>`).join('')}
+      <div class="prow night"><div class="pn" data-act="open" data-item="qiyam" role="button" tabindex="0">Qiyām al-Layl${I('chevron_right')}</div><div class="s">The last third of the night, until Fajr</div>${seg(reminderOpts('qiyam'), level('qiyam'), 'choice', 'data-item="qiyam"')}</div></section>
     <div class="pause"><div class="top"><div class="tx"><div class="t">Pause fasting reminders</div><div class="s">${pauseOn ? (S.pause.until ? 'Paused until ' + fmtLong(S.pause.until) : 'Paused until you turn it off') : 'For illness, travel or any reason. No questions.'}</div></div>${sw(pauseOn, 'pausesw')}</div>
       ${pauseOn ? `<div class="chips">${[[3, '3 days'], [7, '7 days'], [14, '14 days'], [0, 'Until I turn it off']].map(([d, l]) => { const on = d ? S.pause.days === d : !S.pause.until; return `<button class="chip ${on ? 'on' : ''}" data-act="pausefor" data-v="${d}">${on ? I('check') : ''}${l}</button>`; }).join('')}</div>` : ''}</div>
     ${groups}
@@ -1689,6 +1740,7 @@ function notifFor(o, now) {
     case 'lastTen': return Object.assign(base, {title: 'The last ten nights have begun', body: 'Seek Laylat al-Qadr every night until Ramadan ends.', actions: ['Later']});
     /* prayer pushes stay: Clear all leaves them, tapping one keeps it, and one swiped away comes back. Done removes them. */
     case 'prayers': return Object.assign(base, {stays: true, body: 'Mark it done once you’ve prayed.'}, o.ending ? {title: `${o.title} ends in 15 minutes`, actions: ['Done']} : {title: `Time for ${o.title}`, actions: ['Done', 'Later']});
+    case 'qiyam': return Object.assign(base, {stays: true, title: 'Time for Qiyām', body: 'The last third of the night has begun. Pray and make duʿāʾ if you can.', actions: ['Done', 'Later']});
     default: return Object.assign(base, {title: ITEMS[o.item].name, body: o.short || ITEMS[o.item].short, actions: o.check === 'done' ? ['Done', 'Later'] : ['Later']});
   }
 }
@@ -1744,11 +1796,27 @@ function sheetHTML(id) {
         <div class="opts">${S.setupDone ? `<div class="opt" data-act="pickcity" data-v="__current">${I('my_location', 'ok')}<div class="tx"><div class="t">Use my current location</div><div class="s">Updates each time the app opens</div></div></div>` : ''}
         ${list.map(([k, c]) => `<div class="opt" data-act="pickcity" data-v="${k}" tabindex="0">${I('location_on', S.city === k ? 'ok' : '')}<div class="tx"><div class="t">${c.name}</div><div class="s">${c.country}</div></div>${S.city === k && S.setupDone ? I('check', 'ok') : ''}</div>`).join('') || `<p class="cap" style="padding:14px 0">No match. Try another spelling.</p>`}</div>`;
     }
-    case 'prayer':
+    case 'prayer': {
+      /* four sections that open one at a time; each header shows its current choice */
+      const t = dayInfo(S.date).t, open = UI.prayerOpen;
+      const section = (id, title, sub, body) => `<section class="grp ${open === id ? 'open' : ''}"><header class="grp-h" data-act="pgrp" data-v="${id}" role="button" tabindex="0" aria-expanded="${open === id}"><div class="tx"><div class="t">${title}</div><div class="s">${sub}</div></div>${I('expand_more', 'chev')}</header>${open === id ? `<div class="grp-b">${body}</div>` : ''}</section>`;
+      const middle = middleOfNight(S.date), fajr = dayInfo(isoAdd(S.date, 1)).t.fajr;
+      const signed = n => n > 0 ? `+${n} min` : n < 0 ? `−${-n} min` : '0 min';
+      const adjusted = ADJUSTABLE.filter(k => S.adjust[k]);
+      const adjustRow = k => `<div class="adj"><div class="tx"><div class="t">${TIME_NAMES[k]}</div><div class="s">${fmtTime(t[k])} today</div></div><div class="stepper"><button data-act="adj" data-k="${k}" data-v="-1" aria-label="${TIME_NAMES[k]} a minute earlier" ${(S.adjust[k] || 0) <= -30 ? 'disabled' : ''}>${I('remove')}</button><b aria-live="polite">${signed(S.adjust[k] || 0)}</b><button data-act="adj" data-k="${k}" data-v="1" aria-label="${TIME_NAMES[k]} a minute later" ${(S.adjust[k] || 0) >= 30 ? 'disabled' : ''}>${I('add')}</button></div></div>`;
       return `<h2>Prayer times</h2><p class="lead">Reminders like “until Maghrib” and “from ʿAṣr” use these times. Suggested for ${esc(city().name)}: ${METHODS[city().method].short}.</p>
-        <div class="glabel" style="margin-top:18px">Calculation method</div><div class="opts">${Object.entries(METHODS).map(([k, m]) => opt(S.method === k, m.name, m.d, 'method', k)).join('')}</div>
-        <div class="glabel">ʿAṣr time</div>${seg([['standard', 'Standard'], ['hanafi', 'Ḥanafī']], S.asr, 'asr')}
-        <div class="preview-line"><b>Today in ${esc(city().name)}</b>ʿAṣr ${fmtTime(dayInfo(S.date).t.asr)} · Maghrib ${fmtTime(dayInfo(S.date).t.maghrib)}</div>`;
+        <div style="margin-top:16px">
+        ${section('method', 'Calculation method', METHODS[S.method].name, Object.entries(METHODS).map(([k, m]) => opt(S.method === k, m.name, m.d, 'method', k)).join(''))}
+        ${section('asr', 'ʿAṣr time', S.asr === 'hanafi' ? 'Ḥanafī: when shadows are twice an object’s length' : 'Standard: when shadows equal an object’s length', `<div style="margin-top:10px">${seg([['standard', 'Standard'], ['hanafi', 'Ḥanafī']], S.asr, 'asr')}</div>`)}
+        ${section('isha', 'ʿIshāʾ ends', S.ishaEnd === 'fajr' ? `At Fajr, ${fmtTime(fajr)}` : `At the middle of the night, ${fmtTime(middle)}`,
+          opt(S.ishaEnd !== 'fajr', 'Middle of the night', `Halfway from Maghrib to Fajr. ${fmtTime(middle)} tonight.`, 'ishaend', 'middle')
+          + opt(S.ishaEnd === 'fajr', 'Fajr', `When the next Fajr begins. ${fmtTime(fajr)} tomorrow.`, 'ishaend', 'fajr')
+          + `<p class="cap" style="margin:8px 0 0">The ʿIshāʾ card and its last push follow this. Scholars differ on it.</p><button class="btn text" style="margin-left:-12px" data-act="open" data-item="prayers">See the evidence${I('chevron_right')}</button>`)}
+        ${section('adjust', 'Adjust times', adjusted.length ? adjusted.map(k => `${TIME_NAMES[k]} ${signed(S.adjust[k])}`).join(', ') : 'As calculated',
+          `<p class="cap" style="margin:10px 0 4px">Move a time to match your mosque. Everything timed from it moves too.</p>${ADJUSTABLE.map(adjustRow).join('')}${adjusted.length ? `<button class="btn text" style="margin-left:-12px" data-act="adjreset">${I('restart_alt')}Reset</button>` : ''}`)}
+        </div>
+        <div class="preview-line"><b>Today in ${esc(city().name)}</b>ʿAṣr ${fmtTime(t.asr)} · Maghrib ${fmtTime(t.maghrib)}</div>`;
+    }
     case 'jumuah': {
       const times = ['12:30', '13:00', '13:15', '13:30', '13:45', '14:00'];
       return `<h2>Jumuʿah time</h2><p class="lead">Many mosques hold Jumuʿah at a set time. The Friday preparation push comes 2 hours before it, and the after-Jumuʿah card starts at it.</p>
@@ -2016,6 +2084,12 @@ document.addEventListener('click', e => {
       const id = el.dataset.item; const it = ITEMS[id];
       if (it.group !== 'disputed' && S.groupOn[it.group] === false) S.groupOn[it.group] = true;
       if (v === (it.def || it.tier)) delete S.choice[id]; else S.choice[id] = v;
+      if (id === 'prayers') for (const [k] of PRAYERS) delete S.choice['prayers.' + k];
+      render(); break;
+    }
+    case 'pchoice': {
+      const k = el.dataset.k; delete S.choice['prayers.' + k];
+      if (prayerLevel(k) !== v) S.choice['prayers.' + k] = v;
       render(); break;
     }
     case 'group': S.groupOn[v] = !S.groupOn[v]; render(); break;
@@ -2091,6 +2165,10 @@ document.addEventListener('click', e => {
     /* settings sheets */
     case 'method': S.method = v; render(); break;
     case 'asr': S.asr = v; render(); break;
+    case 'pgrp': UI.prayerOpen = UI.prayerOpen === v ? null : v; render(); break;
+    case 'ishaend': S.ishaEnd = v; render(); break;
+    case 'adj': { const k = el.dataset.k, n = Math.max(-30, Math.min(30, (S.adjust[k] || 0) + Number(v))); S.adjust = Object.assign({}, S.adjust, {[k]: n}); if (!n) delete S.adjust[k]; render(); break; }
+    case 'adjreset': S.adjust = {}; render(); break;
     case 'jmode': S.jumuah.mode = v; render(); break;
     case 'jtime': S.jumuah.time = v; render(); break;
     case 'hmethod': S.hijriMethod = v; render(); break;

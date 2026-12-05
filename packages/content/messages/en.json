@@ -167,7 +167,8 @@
       "noPushTime": "Shows on Today during its window. This one has no push time.",
       "inapp": "Shows on Today during its window, with no notification.",
       "custom": "{{text}}",
-      "push": "A notification at its push time, and a card on Today."
+      "push": "A notification at its push time, and a card on Today.",
+      "mixed": "Each prayer has its own choice, set on the Reminders screen. Choosing here sets all five."
     },
     "status": {
       "banner": "Active now · on Today as a banner",
@@ -397,6 +398,8 @@
     "chosenCity": "{{city}} · chosen city",
     "prayerTimes": "Prayer times",
     "prayerSummary": "{{method}} · ʿAṣr {{asr}}",
+    "prayerIshaFajr": "ʿIshāʾ until Fajr",
+    "prayerAdjusted": "adjusted",
     "prayerMethodsShort": {
       "mwl": "Muslim World League",
       "isna": "ISNA",
@@ -446,13 +449,15 @@
     "weather": "weather when it matters",
     "daily_one": "{{count}} prayer time a day",
     "daily_other": "{{count}} prayer times a day",
+    "night": "Qiyām each night",
     "plus": "Plus {{text}}",
     "nothingElse": "Nothing else.",
     "prayers": {
       "title": "Prayer times",
       "push": "A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done",
       "inapp": "A card on Today as each prayer begins, with no push",
-      "off": "No prayer-time reminders"
+      "off": "No prayer-time reminders",
+      "mixed": "Each prayer has its own choice below. Push sends a push as it begins, and another before it ends if it isn’t done."
     },
     "preferred": "Recommended",
     "inappOnly": "In-app only",
@@ -487,7 +492,8 @@
     "disputedTitle": "Disputed · off by default",
     "disputedOn": "{{count}} turned on, in-app only",
     "disputedOff_one": "{{count}} reminder · in-app only if turned on",
-    "disputedOff_other": "{{count}} reminders · in-app only if turned on"
+    "disputedOff_other": "{{count}} reminders · in-app only if turned on",
+    "nightWhen": "The last third of the night, until Fajr"
   },
   "sheet": {
     "city": {
@@ -507,6 +513,35 @@
       "asr": "ʿAṣr time",
       "standard": "Standard",
       "hanafi": "Ḥanafī",
+      "asrStandardDetail": "Standard: when shadows equal an object’s length",
+      "asrHanafiDetail": "Ḥanafī: when shadows are twice an object’s length",
+      "ishaEnd": "ʿIshāʾ ends",
+      "ishaEndMiddle": "At the middle of the night, {{time, time}}",
+      "ishaEndFajr": "At Fajr, {{time, time}}",
+      "ishaMiddle": "Middle of the night",
+      "ishaMiddleDetail": "Halfway from Maghrib to Fajr. {{time, time}} tonight.",
+      "ishaFajr": "Fajr",
+      "ishaFajrDetail": "When the next Fajr begins. {{time, time}} tomorrow.",
+      "ishaNote": "The ʿIshāʾ card and its last push follow this. Scholars differ on it.",
+      "evidence": "See the evidence",
+      "adjust": "Adjust times",
+      "adjustNone": "As calculated",
+      "adjustNote": "Move a time to match your mosque. Everything timed from it moves too.",
+      "adjustToday": "{{time, time}} today",
+      "adjustChange": "{{name}} {{change}}",
+      "minutesLater": "+{{count}} min",
+      "minutesEarlier": "−{{count}} min",
+      "minutesNone": "0 min",
+      "earlier": "{{name}} a minute earlier",
+      "later": "{{name}} a minute later",
+      "times": {
+        "fajr": "Fajr",
+        "sunrise": "Sunrise",
+        "dhuhr": "Ẓuhr",
+        "asr": "ʿAṣr",
+        "maghrib": "Maghrib",
+        "isha": "ʿIshāʾ"
+      },
       "previewTitle": "Today in {{city}}",
       "preview": "ʿAṣr {{asr, time}} · Maghrib {{maghrib, time}}",
       "methods": {

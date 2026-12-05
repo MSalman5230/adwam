@@ -21,8 +21,8 @@ export {
 export type { CivilDate, CivilTime, DateParts, ZonedParts } from './civil';
 export { hijriMonthStart, hijriOf } from './hijri';
 export type { HijriCorrection, HijriDate, HijriMethod, HijriSettings } from './hijri';
-export { dailyAnchors, prayerMethodAngles, prayerTimes } from './prayer';
-export type { Jumuah, PrayerAnchor, PrayerSettings, PrayerTimes } from './prayer';
+export { adjustableTimes, dailyAnchors, prayerAdjustmentLimit, prayerMethodAngles, prayerTimes } from './prayer';
+export type { AdjustableTime, IshaEnd, Jumuah, PrayerAnchor, PrayerSettings, PrayerTimes } from './prayer';
 export { day, effectiveHijri } from './day';
 export type { Day, DaySettings } from './day';
 export { countMonthFasts, fastingAllowed, hijriMonths, occurrencesForDay } from './occurrences';
@@ -33,7 +33,9 @@ export type {
   OccurrencePush,
   ReminderLevel,
 } from './occurrences';
-export { chosenLevel, isDone, level, paused, pushAllowed, reminderOccurrences, visible } from './rules';
+export {
+  chosenLevel, isDone, level, mixedLevels, occurrenceChoiceKey, occurrenceLevel, paused, pushAllowed, reminderOccurrences, visible,
+} from './rules';
 export type { FastingPause, ReminderPreferences, ReminderState, ReminderTracking } from './rules';
 export { keepShowing, laterFor, planNotifications, serverNotificationKind } from './notifications';
 export type { NotificationState, PlannedNotification } from './notifications';
