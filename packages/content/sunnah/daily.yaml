@@ -2,7 +2,8 @@
 # channel. The prayer-time reminder itself is built in code; see built-in.yaml.
 
 - id: qiyam
-  status: review
+  status: published
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   tier: push
   default: inapp
   title: Qiyām al-Layl

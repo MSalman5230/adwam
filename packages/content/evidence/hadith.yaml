@@ -1448,6 +1448,7 @@
     fetched: 2026-11-21
     translator: English translation via Sunnah.com
 - id: muslim-612a
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   collection: muslim
   number: "612a"
   url: https://sunnah.com/muslim:612a
@@ -1463,6 +1464,7 @@
     fetched: 2026-12-06
     translator: English translation via Sunnah.com
 - id: bukhari-572
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   collection: bukhari
   number: "572"
   url: https://sunnah.com/bukhari:572
@@ -1478,6 +1480,7 @@
     fetched: 2026-12-06
     translator: English translation via Sunnah.com
 - id: nasai-616
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   collection: nasai
   number: "616"
   url: https://sunnah.com/nasai:616
@@ -1495,6 +1498,7 @@
     fetched: 2026-12-06
     translator: English translation via Sunnah.com
 - id: muslim-638c
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   collection: muslim
   number: "638c"
   url: https://sunnah.com/muslim:638c
@@ -1510,6 +1514,7 @@
     fetched: 2026-12-06
     translator: English translation via Sunnah.com
 - id: bukhari-1145
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   collection: bukhari
   number: "1145"
   url: https://sunnah.com/bukhari:1145
@@ -1525,6 +1530,7 @@
     fetched: 2026-12-06
     translator: English translation via Sunnah.com
 - id: tirmidhi-3579
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   collection: tirmidhi
   number: "3579"
   url: https://sunnah.com/tirmidhi:3579

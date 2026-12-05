@@ -3,7 +3,8 @@
 # release needs every entry published, with a reviewer.
 
 - id: prayers
-  status: review
+  status: published
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
   notes:
     - Scholars differ on when ʿIshāʾ ends. Some hold that its time ends at the middle of the night,
       as in Muslim 612a. Most hold that it can still be prayed until Fajr, because a prayer's time
