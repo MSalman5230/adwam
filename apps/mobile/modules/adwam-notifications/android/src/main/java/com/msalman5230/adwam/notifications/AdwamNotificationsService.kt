@@ -12,8 +12,8 @@ import expo.modules.notifications.service.NotificationsService
 import expo.modules.notifications.service.interfaces.PresentationDelegate
 
 /**
- * Adwam's notification receiver. The manifest gives it a higher priority than Expo's, so expo-notifications
- * sends its work here and everything else works as in Expo. Notifications are built by
+ * Adwam's notification receiver. The app config removes Expo's receiver, so expo-notifications sends all its work
+ * here, including restarts and app updates, and everything else works as in Expo. Notifications are built by
  * [StayingPresentationDelegate], and a prayer push that's swiped away comes back after a short pause.
  */
 class AdwamNotificationsService : NotificationsService() {

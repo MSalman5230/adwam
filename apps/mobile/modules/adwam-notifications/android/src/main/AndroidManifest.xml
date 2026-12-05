@@ -1,16 +1,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
     <!--
-      expo-notifications hands its work to the highest-priority receiver for this action. Expo's own
-      receiver is at -1, so this one takes over presenting notifications. Expo's receiver still
-      handles boot and app updates.
+      Adwam's receiver replaces Expo's. The app config removes Expo's receiver
+      (plugins/with-notification-receiver.cjs), so expo-notifications hands all its work to this one.
+      The other actions are the ones Expo's receiver listened for. They set up the schedule again after a
+      restart or an app update. Compare them with expo-notifications' AndroidManifest.xml when Expo is upgraded.
     -->
     <receiver
       android:name="com.msalman5230.adwam.notifications.AdwamNotificationsService"
       android:enabled="true"
       android:exported="false">
-      <intent-filter android:priority="1">
+      <intent-filter>
         <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.REBOOT" />
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+        <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
   </application>

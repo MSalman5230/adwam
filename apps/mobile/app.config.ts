@@ -70,6 +70,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
       }],
       './plugins/with-session-backup.cjs',
+      './plugins/with-notification-receiver.cjs',
       ['./plugins/with-development-http.cjs', { enabled: variant === 'development' }],
     ],
     extra: { ...config.extra, eas: { projectId }, variant },
