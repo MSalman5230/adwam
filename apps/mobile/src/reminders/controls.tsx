@@ -71,9 +71,9 @@ export function PrayerTimesCard({ choices, onChoice, onOpen, night }: {
     <Prose accessibilityLiveRegion="polite" style={[typography.caption, { color: palette.ink2 }]}>
       {levels.size === 1 && only ? t(`reminders.prayers.${only}`) : t('reminders.prayers.mixed')}
     </Prose>
-    {reminderPrayers.map((prayer, index) => {
+    {reminderPrayers.map((prayer) => {
       const name = t(`calendar.prayer.${prayer}`);
-      return <View key={prayer} style={[styles.prayerRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hair }]}>
+      return <View key={prayer} style={[styles.prayerRow, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hair }]}>
         <Prose style={typography.listTitle}>{name}</Prose>
         <View style={styles.prayerOptions}>
           <Segmented testID={`reminders-prayers-${prayer}`} label={name} options={reminderOptions(prayerEntry)} value={choices[prayer]}
