@@ -3,7 +3,8 @@
     <!--
       expo-notifications hands its work to the highest-priority receiver for this action. Expo's own
       receiver is at -1, so this one takes over presenting notifications. Expo's receiver still
-      handles boot and app updates.
+      handles boot and app updates. This one hears of app updates only to cancel the alarms that
+      Adwam 1.1.0 and earlier set for Expo's receiver (LegacyAlarms), before any of them fires.
     -->
     <receiver
       android:name="com.msalman5230.adwam.notifications.AdwamNotificationsService"
@@ -11,6 +12,9 @@
       android:exported="false">
       <intent-filter android:priority="1">
         <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
   </application>

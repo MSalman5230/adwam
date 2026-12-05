@@ -21,7 +21,13 @@ class AdwamNotificationsService : NotificationsService() {
     StayingPresentationDelegate(context)
 
   override fun handleIntent(context: Context, intent: Intent) {
-    if (intent.action == ACTION_SWIPED) bringBack(context, intent) else super.handleIntent(context, intent)
+    LegacyAlarms.clearOnce(context)
+    when (intent.action) {
+      ACTION_SWIPED -> bringBack(context, intent)
+      // The manifest asks for app updates only to clear old alarms. Expo's receiver sets up the schedule again.
+      Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
+      else -> super.handleIntent(context, intent)
+    }
   }
 
   /**

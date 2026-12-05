@@ -135,7 +135,7 @@ Rules for this package:
 | State | Zustand | Small, and works outside React, which the background task and notification buttons need. |
 | Storage | MMKV | Reads are instant, so Today draws from saved state without a loading flash. It also works in background tasks. |
 | Notifications | expo-notifications | Scheduled local notifications, Android channels, notification buttons and Expo push tokens. |
-| Prayer pushes that stay | `modules/adwam-notifications`, a local Expo module | Android code only. It registers Adwam's subclass of expo-notifications' receiver, at a higher priority than Expo's, so Expo hands it its work. It sets Android's timeout from `keepUntil`, and shows a prayer push again when it's swiped away. It needs no permission. |
+| Prayer pushes that stay | `modules/adwam-notifications`, a local Expo module | Android code only. It registers Adwam's subclass of expo-notifications' receiver, at a higher priority than Expo's, so Expo hands it its work. It sets Android's timeout from `keepUntil`, and shows a prayer push again when it's swiped away. Once, after the update from 1.1.0 or earlier, it cancels the alarms those builds set for Expo's receiver, which Expo can no longer cancel. It needs no permission. |
 | Background work | expo-background-task | Regular rescheduling and refreshing, using Android's WorkManager. |
 | Location | expo-location, approximate only | Prayer times need only city precision, and approximate location is easier to justify for privacy. |
 | Bottom sheets | @gorhom/bottom-sheet | Matches the prototype's sheets: a handle, a rounded top, a dimmed background, at most 88% of the screen height. |
