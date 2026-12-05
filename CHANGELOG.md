@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/MSalman5230/adwam/compare/v1.3.0...v1.3.1) (2026-12-05)
+
+
+### Fixes
+
+* stop alarms left by 1.1.0 from showing moved prayer pushes at their old time ([#239](https://github.com/MSalman5230/adwam/issues/239)) ([cca49bd](https://github.com/MSalman5230/adwam/commit/cca49bdb6313f3f1396121014647323f44e3f874))
+
 ## [1.3.0](https://github.com/MSalman5230/adwam/compare/v1.2.1...v1.3.0) (2026-12-02)
 
 
