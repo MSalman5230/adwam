@@ -59,7 +59,7 @@ it('pauses fasting reminders across the selected dates and resumes them', async 
   expect(settingsStore.getState().value.reminders.pause).toBeNull();
 });
 
-it('opens one prayer-time section at a time, and saves where ʿIshāʾ ends and the adjustments', async () => {
+it('opens one prayer-time section at a time, and saves where ʿIshāʾ ends', async () => {
   mockSheet = 'prayer';
   settingsStore.getState().update((settings) => ({ ...settings, location: {
     source: 'city', name: 'London', countryCode: 'GB', latitude: 51.5, longitude: -0.12, timeZone: 'Europe/London',
@@ -78,17 +78,7 @@ it('opens one prayer-time section at a time, and saves where ʿIshāʾ ends and 
   expect(settingsStore.getState().value.prayer.ishaEnd).toBe('fajr');
   await fireEvent.press(screen.getByRole('button', { name: t('sheet.prayer.evidence') }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/item/[id]', params: { id: 'prayers' } });
-
-  await fireEvent.press(screen.getByText(t('sheet.prayer.adjust')));
-  const asr = t('sheet.prayer.times.asr');
-  await fireEvent.press(screen.getByRole('button', { name: t('sheet.prayer.later', { name: asr }) }));
-  await fireEvent.press(screen.getByRole('button', { name: t('sheet.prayer.later', { name: asr }) }));
-  await fireEvent.press(screen.getByRole('button', { name: t('sheet.prayer.earlier', { name: t('sheet.prayer.times.fajr') }) }));
-  expect(settingsStore.getState().value.prayer.adjust).toEqual({ asr: 2, fajr: -1 });
-  expect(screen.getByText(t('sheet.prayer.minutesLater', { count: 2 }))).toBeOnTheScreen();
-  expect(screen.getByText(new RegExp(`${t('settings.prayerIshaFajr')} · ${t('settings.prayerAdjusted')}$`))).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: t('common.reset') }));
-  expect(settingsStore.getState().value.prayer.adjust).toEqual({});
+  expect(screen.getByText(new RegExp(` · ${t('settings.prayerIshaFajr')}$`))).toBeOnTheScreen();
 });
 
 it('lets the user toggle crash reports by tapping the row label', async () => {

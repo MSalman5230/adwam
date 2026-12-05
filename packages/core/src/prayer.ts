@@ -44,11 +44,6 @@ export function prayerMethodAngles(method: PrayerMethod) {
 export type Jumuah = Readonly<
   { mode: 'dhuhr' } | { mode: 'fixed'; minutes: number }
 >;
-/** The calculated times a user can move by a few minutes. */
-export const adjustableTimes = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
-export type AdjustableTime = (typeof adjustableTimes)[number];
-/** The most minutes a calculated time can move, earlier or later. */
-export const prayerAdjustmentLimit = 30;
 /** Where ʿIshāʾ's time ends: the middle of the night, or the next Fajr. */
 export type IshaEnd = 'middle' | 'fajr';
 export type PrayerSettings = Readonly<{
@@ -57,8 +52,6 @@ export type PrayerSettings = Readonly<{
   jumuah?: Jumuah;
   /** The middle of the night when unset. */
   ishaEnd?: IshaEnd;
-  /** Whole minutes added to each calculated time, from −30 to 30. Unset times don't move. */
-  adjust?: Readonly<Partial<Record<AdjustableTime, number>>>;
 }>;
 
 /**
@@ -95,14 +88,6 @@ export function prayerTimes(
   const coordinates = new Coordinates(place.latitude, place.longitude);
   const parameters = methods[settings.method]();
   parameters.madhab = settings.asr === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
-  for (const name of adjustableTimes) {
-    const minutes = settings.adjust?.[name] ?? 0;
-    if (!Number.isInteger(minutes) || Math.abs(minutes) > prayerAdjustmentLimit) {
-      throw new RangeError(`The ${name} adjustment must be whole minutes from -${prayerAdjustmentLimit} to ${prayerAdjustmentLimit}`);
-    }
-    // adhan moves each time before it derives the middle of the night, so that follows Maghrib and Fajr too.
-    parameters.adjustments[name] = minutes;
-  }
   parameters.highLatitudeRule = HighLatitudeRule.TwilightAngle;
   parameters.polarCircleResolution = PolarCircleResolution.AqrabBalad;
 

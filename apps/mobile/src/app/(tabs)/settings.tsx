@@ -73,7 +73,6 @@ export default function SettingsScreen() {
         asr: t(prayer.asr === 'hanafi' ? 'settings.asrHanafi' : 'settings.asrStandard'),
       }),
       prayer.ishaEnd === 'fajr' && t('settings.prayerIshaFajr'),
-      Object.values(prayer.adjust).some(Boolean) && t('settings.prayerAdjusted'),
     ].filter(Boolean).join(' · '),
     jumuah: prayer.jumuah.mode === 'dhuhr' ? t('settings.jumuahDhuhr') : t('settings.wallTime', { time: prayer.jumuah.minutes * MINUTE_MS }, wallFormat),
     hijri: t('settings.hijriSummary', {

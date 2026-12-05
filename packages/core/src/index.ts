@@ -21,8 +21,8 @@ export {
 export type { CivilDate, CivilTime, DateParts, ZonedParts } from './civil';
 export { hijriMonthStart, hijriOf } from './hijri';
 export type { HijriCorrection, HijriDate, HijriMethod, HijriSettings } from './hijri';
-export { adjustableTimes, dailyAnchors, prayerAdjustmentLimit, prayerMethodAngles, prayerTimes } from './prayer';
-export type { AdjustableTime, IshaEnd, Jumuah, PrayerAnchor, PrayerSettings, PrayerTimes } from './prayer';
+export { dailyAnchors, prayerMethodAngles, prayerTimes } from './prayer';
+export type { IshaEnd, Jumuah, PrayerAnchor, PrayerSettings, PrayerTimes } from './prayer';
 export { day, effectiveHijri } from './day';
 export type { Day, DaySettings } from './day';
 export { countMonthFasts, fastingAllowed, hijriMonths, occurrencesForDay } from './occurrences';

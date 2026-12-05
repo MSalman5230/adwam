@@ -76,14 +76,11 @@ it('retains a valid make-up count when the fast log is damaged', () => {
   expect(trackers.getState().value).toEqual({ done: {}, fastLog: {}, makeup: 3 });
 });
 
-it('gives prayer settings saved before 1.4 the middle of the night and no adjustments', () => {
+it('gives prayer settings saved before 1.4 the middle of the night', () => {
   const storage = memoryStorage();
   const prayer = { method: 'karachi', asr: 'hanafi', jumuah: { mode: 'dhuhr' } };
   storage.setItem('settings', JSON.stringify({ state: { value: { setupDone: true, prayer } }, version: 2 }));
-  expect(createSavedStores(storage).settings.getState().value.prayer).toEqual({ ...prayer, ishaEnd: 'middle', adjust: {} });
-
-  storage.setItem('settings', JSON.stringify({ state: { value: { setupDone: true, prayer: { ...prayer, adjust: { asr: 31 } } } }, version: 2 }));
-  expect(createSavedStores(storage).settings.getState().value.setupDone).toBe(false);
+  expect(createSavedStores(storage).settings.getState().value.prayer).toEqual({ ...prayer, ishaEnd: 'middle' });
 });
 
 it('keeps the clock in memory', () => {

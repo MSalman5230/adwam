@@ -151,26 +151,15 @@ export function Checkbox({ label, checked, onChange, disabled }: {
   );
 }
 
-export function Stepper({ value, min = 0, max = Infinity, onChange, display = String, fewerLabel, moreLabel, compact }: {
+export function Stepper({ value, min = 0, max = Infinity, onChange }: {
   value: number; min?: number; max?: number; onChange: (value: number) => void;
-  /** Writes the value, such as "+2 min". */
-  display?: (value: number) => string;
-  fewerLabel?: string; moreLabel?: string;
-  /** Icon-only buttons, with the labels read out by screen readers. */
-  compact?: boolean;
 }) {
   const { palette } = useTheme();
-  const step = (label: string, icon: IconName, disabled: boolean, next: number) => compact
-    ? <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled}
-      onPress={() => onChange(next)} style={({ pressed }) => [styles.stepButton, { opacity: disabled ? 0.45 : pressed ? 0.83 : 1 }]}>
-      <Icon name={icon} size={20} color={palette.green} />
-    </Pressable>
-    : <Button label={label} icon={icon} variant="text" small disabled={disabled} onPress={() => onChange(next)} />;
   return (
     <View style={[styles.stepper, { backgroundColor: palette.paper2, borderColor: palette.hair2 }]}>
-      {step(fewerLabel ?? t('common.fewer'), 'remove', value <= min, Math.max(min, value - 1))}
-      <Text accessibilityLiveRegion="polite" style={[typography.listTitle, compact && styles.stepValue, { color: palette.ink }]}>{display(value)}</Text>
-      {step(moreLabel ?? t('common.more'), 'add', value >= max, Math.min(max, value + 1))}
+      <Button label={t('common.fewer')} icon="remove" variant="text" small disabled={value <= min} onPress={() => onChange(Math.max(min, value - 1))} />
+      <Text accessibilityLiveRegion="polite" style={[typography.listTitle, { color: palette.ink }]}>{value}</Text>
+      <Button label={t('common.more')} icon="add" variant="text" small disabled={value >= max} onPress={() => onChange(Math.min(max, value + 1))} />
     </View>
   );
 }
@@ -196,7 +185,5 @@ const styles = StyleSheet.create({
   checkbox: { minWidth: 48, minHeight: 48, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   box: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   stepper: { borderWidth: 1, borderRadius: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stepButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  stepValue: { minWidth: 56, textAlign: 'center' },
   disabled: { opacity: 0.45 },
 });

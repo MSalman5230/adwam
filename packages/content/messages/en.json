@@ -399,7 +399,6 @@
     "prayerTimes": "Prayer times",
     "prayerSummary": "{{method}} · ʿAṣr {{asr}}",
     "prayerIshaFajr": "ʿIshāʾ until Fajr",
-    "prayerAdjusted": "adjusted",
     "prayerMethodsShort": {
       "mwl": "Muslim World League",
       "isna": "ISNA",
@@ -524,24 +523,6 @@
       "ishaFajrDetail": "When the next Fajr begins. {{time, time}} tomorrow.",
       "ishaNote": "The ʿIshāʾ card and its last push follow this. Scholars differ on it.",
       "evidence": "See the evidence",
-      "adjust": "Adjust times",
-      "adjustNone": "As calculated",
-      "adjustNote": "Move a time to match your mosque. Everything timed from it moves too.",
-      "adjustToday": "{{time, time}} today",
-      "adjustChange": "{{name}} {{change}}",
-      "minutesLater": "+{{count}} min",
-      "minutesEarlier": "−{{count}} min",
-      "minutesNone": "0 min",
-      "earlier": "{{name}} a minute earlier",
-      "later": "{{name}} a minute later",
-      "times": {
-        "fajr": "Fajr",
-        "sunrise": "Sunrise",
-        "dhuhr": "Ẓuhr",
-        "asr": "ʿAṣr",
-        "maghrib": "Maghrib",
-        "isha": "ʿIshāʾ"
-      },
       "previewTitle": "Today in {{city}}",
       "preview": "ʿAṣr {{asr, time}} · Maghrib {{maghrib, time}}",
       "methods": {

@@ -21,8 +21,6 @@ name: Settings sheets, appearance, Sunnah sources and report
 - assertVisible: 'Ḥanafī: when shadows .*'
 - tapOn: 'ʿIshāʾ ends'
 - assertVisible: Middle of the night
-- tapOn: Adjust times
-- assertVisible: '.* a minute later'
 - pressKey: Back
 
 - openLink: 'adwam://settings?sheet=jumuah'

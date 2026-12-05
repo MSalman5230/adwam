@@ -1,12 +1,9 @@
-import {
-  adjustableTimes, civil, day, effectiveHijri, isoAdd, MINUTE_MS, prayerAdjustmentLimit, prayerMethodAngles, suggestedPrayerMethod,
-  type AdjustableTime,
-} from '@adwam/core';
+import { civil, day, effectiveHijri, isoAdd, MINUTE_MS, prayerMethodAngles, suggestedPrayerMethod } from '@adwam/core';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Expandable, ListRow, OptionRow } from '../components/cards';
-import { Button, Chip, Segmented, Stepper } from '../components/controls';
+import { Button, Chip, Segmented } from '../components/controls';
 import { Sheet } from '../components/overlays';
 import { t, type MessageFormat } from '../language/messages';
 import { CitySearch } from '../location/CityPicker';
@@ -82,12 +79,12 @@ export function LocationSheet({ onClose, update }: CloseProps & { update: EditSe
   );
 }
 
-type PrayerSection = 'method' | 'asr' | 'isha' | 'adjust';
+type PrayerSection = 'method' | 'asr' | 'isha';
 
 /**
- * The calculation method, the ʿAṣr rule, where ʿIshāʾ ends and the user's adjustments, as sections that open one
- * at a time. `onEvidence` opens the Prayer times detail screen, which explains the two ends of ʿIshāʾ. It's left
- * out when that screen has no evidence to show.
+ * The calculation method, the ʿAṣr rule and where ʿIshāʾ ends, as sections that open one at a time. `onEvidence`
+ * opens the Prayer times detail screen, which explains the two ends of ʿIshāʾ. It's left out when that screen has no
+ * evidence to show.
  */
 export function PrayerSheet({ settings, location, now, format, update, onClose, onEvidence }: TimeContext & { onEvidence?: () => void }) {
   const { palette } = useTheme();
@@ -100,18 +97,6 @@ export function PrayerSheet({ settings, location, now, format, update, onClose, 
   const nextFajr = day(isoAdd(today, 1), calendar).times.fajr;
   const suggested = suggestedPrayerMethod(location.countryCode);
   const setPrayer = (change: Partial<Settings['prayer']>) => update((value) => ({ ...value, prayer: { ...value.prayer, ...change } }));
-  const setAdjustment = (name: AdjustableTime, minutes: number) => update((value) => {
-    const adjust = { ...value.prayer.adjust };
-    if (minutes) adjust[name] = minutes;
-    else delete adjust[name];
-    return { ...value, prayer: { ...value.prayer, adjust } };
-  });
-  const signed = (minutes: number) => t(
-    minutes > 0 ? 'sheet.prayer.minutesLater' : minutes < 0 ? 'sheet.prayer.minutesEarlier' : 'sheet.prayer.minutesNone',
-    { count: Math.abs(minutes) },
-  );
-  const timeName = (name: AdjustableTime) => t(`sheet.prayer.times.${name}`);
-  const adjusted = adjustableTimes.filter((name) => prayer.adjust[name]);
   const ishaFajr = prayer.ishaEnd === 'fajr';
   return (
     <Sheet open title={t('sheet.prayer.title')} lead={t('sheet.prayer.body', {
@@ -145,25 +130,6 @@ export function PrayerSheet({ settings, location, now, format, update, onClose, 
             selected={ishaFajr} onPress={() => setPrayer({ ishaEnd: 'fajr' })} />
           <Prose style={[typography.caption, styles.note, { color: palette.ink2 }]}>{t('sheet.prayer.ishaNote')}</Prose>
           {onEvidence && <Button label={t('sheet.prayer.evidence')} icon="chevron_right" iconPosition="end" variant="text" small onPress={onEvidence} />}
-        </Expandable>
-        <Expandable testID="prayer-adjust" title={t('sheet.prayer.adjust')}
-          subtitle={adjusted.length
-            ? adjusted.map((name) => t('sheet.prayer.adjustChange', { name: timeName(name), change: signed(prayer.adjust[name] ?? 0) })).join(', ')
-            : t('sheet.prayer.adjustNone')}
-          open={open === 'adjust'} onToggle={() => toggle('adjust')}>
-          <Prose style={[typography.caption, styles.note, { color: palette.ink2 }]}>{t('sheet.prayer.adjustNote')}</Prose>
-          {adjustableTimes.map((name, index) => (
-            <View key={name} style={[styles.adjustment, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hair }]}>
-              <View style={styles.adjustmentText}>
-                <Prose style={typography.listTitle}>{timeName(name)}</Prose>
-                <Prose style={[typography.caption, { color: palette.ink2 }]}>{t('sheet.prayer.adjustToday', { time: times[name] }, format)}</Prose>
-              </View>
-              <Stepper compact value={prayer.adjust[name] ?? 0} min={-prayerAdjustmentLimit} max={prayerAdjustmentLimit} display={signed}
-                fewerLabel={t('sheet.prayer.earlier', { name: timeName(name) })} moreLabel={t('sheet.prayer.later', { name: timeName(name) })}
-                onChange={(minutes) => setAdjustment(name, minutes)} />
-            </View>
-          ))}
-          {adjusted.length > 0 && <Button label={t('common.reset')} icon="restart_alt" variant="text" small onPress={() => setPrayer({ adjust: {} })} />}
         </Expandable>
       </View>
       <Preview title={t('sheet.prayer.previewTitle', { city: location.name })}>
@@ -250,8 +216,6 @@ const styles = StyleSheet.create({
   sections: { marginTop: 6 },
   sectionTop: { marginTop: 10 },
   note: { marginTop: 10, marginBottom: 4 },
-  adjustment: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
-  adjustmentText: { flex: 1, minWidth: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   correction: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   correctionText: { flex: 1 },
