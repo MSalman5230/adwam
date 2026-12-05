@@ -449,6 +449,7 @@
     "weather": "weather when it matters",
     "daily_one": "{{count}} prayer time a day",
     "daily_other": "{{count}} prayer times a day",
+    "night": "Qiyām each night",
     "plus": "Plus {{text}}",
     "nothingElse": "Nothing else.",
     "prayers": {
@@ -491,7 +492,8 @@
     "disputedTitle": "Disputed · off by default",
     "disputedOn": "{{count}} turned on, in-app only",
     "disputedOff_one": "{{count}} reminder · in-app only if turned on",
-    "disputedOff_other": "{{count}} reminders · in-app only if turned on"
+    "disputedOff_other": "{{count}} reminders · in-app only if turned on",
+    "nightWhen": "The last third of the night, until Fajr"
   },
   "sheet": {
     "city": {

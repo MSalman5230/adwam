@@ -25,10 +25,11 @@ const presetOptions = [
 
 export function PresetCard({ estimate, preset, onChange }: { estimate: PushEstimate; preset: Preset; onChange: (value: Preset) => void }) {
   const { palette } = useTheme();
-  const { daily, weekly, monthly, yearly, weather, none } = estimate;
+  const { daily, night, weekly, monthly, yearly, weather, none } = estimate;
   const total = weekly ? t('reminders.weekly', { count: weekly }) : t('reminders.noWeekly');
   const other = [
     daily ? t('reminders.daily', { count: daily }) : '',
+    night ? t('reminders.night') : '',
     monthly ? t('reminders.monthly', { count: monthly }) : '',
     yearly ? t('reminders.yearly', { count: yearly }) : '',
     weather ? t('reminders.weather') : '',
@@ -48,9 +49,15 @@ export function PresetCard({ estimate, preset, onChange }: { estimate: PushEstim
   </Panel>;
 }
 
-/** The prayer-time reminder, with a Push, In-app or Off choice for each prayer. */
-export function PrayerTimesCard({ choices, onChoice, onOpen }: {
+type NightReminder = { entry: GroupedSunnah; choice: ReminderLevel; onChoice: (value: ReminderLevel) => void; onOpen: () => void };
+
+/**
+ * The prayer-time reminder, with a Push, In-app or Off choice for each prayer, and the night reminder that sits
+ * with them, Qiyām al-Layl, when the content ships it.
+ */
+export function PrayerTimesCard({ choices, onChoice, onOpen, night }: {
   choices: Readonly<Record<ReminderPrayer, ReminderLevel>>; onChoice: (prayer: ReminderPrayer, value: ReminderLevel) => void; onOpen: () => void;
+  night?: NightReminder;
 }) {
   const { palette } = useTheme();
   const title = t('reminders.prayers.title');
@@ -74,6 +81,17 @@ export function PrayerTimesCard({ choices, onChoice, onOpen }: {
         </View>
       </View>;
     })}
+    {night && <View style={[styles.prayerRow, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hair }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={night.entry.title} onPress={night.onOpen} style={styles.nightTitle}>
+        <Prose style={typography.listTitle}>{night.entry.title}</Prose>
+        <Icon name="chevron_right" size={18} color={palette.ink3} />
+      </Pressable>
+      <Prose style={[typography.caption, { color: palette.ink2 }]}>{t('reminders.nightWhen')}</Prose>
+      <View style={styles.prayerOptions}>
+        <Segmented testID={`reminders-${night.entry.id}`} label={night.entry.title} options={reminderOptions(night.entry)} value={night.choice}
+          onChange={night.onChoice} />
+      </View>
+    </View>}
   </Panel>;
 }
 
@@ -193,6 +211,7 @@ const styles = StyleSheet.create({
   prayers: { paddingTop: 4, paddingBottom: 14, paddingHorizontal: 16 },
   prayerOptions: { marginTop: 8 },
   prayerRow: { paddingVertical: 10 },
+  nightTitle: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   pauseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pauseOptions: { marginTop: 8 },
   grow: { flex: 1 },

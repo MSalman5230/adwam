@@ -1509,3 +1509,35 @@
     site: sunnah.com
     fetched: 2026-12-06
     translator: English translation via Sunnah.com
+- id: bukhari-1145
+  collection: bukhari
+  number: "1145"
+  url: https://sunnah.com/bukhari:1145
+  from: prophet
+  narrator: "Narrated Abu Huraira:"
+  grading: []
+  excerpt:
+    ar: "مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ ‏\""
+    en: "Allah's Messenger (ﷺ) (p.b.u.h) said, \"Our Lord, the Blessed, the Superior, comes every night down on the nearest Heaven to us when the last third of the night remains, saying: \"Is there anyone to invoke Me, so that I may respond to invocation? Is there anyone to ask Me, so that I may grant him his request? Is there anyone seeking My forgiveness, so that I may forgive him?\""
+    partial: false
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com
+- id: tirmidhi-3579
+  collection: tirmidhi
+  number: "3579"
+  url: https://sunnah.com/tirmidhi:3579
+  from: prophet
+  narrator: "Abu Umamah [may Allah be pleased with him] said:"
+  grading:
+    - by: Darussalam
+      grade: Sahih
+  excerpt:
+    ar: "\"‏ أَقْرَبُ مَا يَكُونُ الرَّبُّ مِنَ الْعَبْدِ فِي جَوْفِ اللَّيْلِ الآخِرِ فَإِنِ اسْتَطَعْتَ أَنْ تَكُونَ مِمَّنْ يَذْكُرُ اللَّهَ فِي تِلْكَ السَّاعَةِ فَكُنْ ‏\""
+    en: "`Amr bin `Abasah reported to me that he heard the Prophet (ﷺ) say: “The closest that the Lord is to a worshipper is during the last part of the night, so if you are able to be of those who remember Allah in that hour, then do so.”"
+    partial: false
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com

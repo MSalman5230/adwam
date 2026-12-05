@@ -1,5 +1,5 @@
 import type { GroupedSunnah } from '@adwam/content/schema';
-import { chosenLevel, occurrenceChoiceKey, type ReminderLevel } from '@adwam/core';
+import { chosenLevel, occurrenceChoiceKey, prayerReminderId, type ReminderLevel } from '@adwam/core';
 
 import { t } from '../language/messages';
 import type { Settings } from './schema';
@@ -23,7 +23,7 @@ export function setReminderChoice(settings: Settings, entry: GroupedSunnah, valu
   const choice = { ...reminders.choice };
   if (value === (entry.default ?? tier)) delete choice[id];
   else choice[id] = value;
-  if (group === 'daily') {
+  if (id === prayerReminderId) {
     for (const { key } of entry.occurrences) delete choice[occurrenceChoiceKey(id, key ?? '')];
   }
   const groupOn = group !== 'disputed' && reminders.groupOn[group] === false
@@ -34,7 +34,7 @@ export function setReminderChoice(settings: Settings, entry: GroupedSunnah, valu
 
 /** Sets one prayer's level, such as Fajr's, saved under `prayers.fajr`. A choice matching the reminder's own is dropped. */
 export function setOccurrenceChoice(settings: Settings, entry: GroupedSunnah, occurrenceKey: string, value: ReminderLevel): Settings {
-  if (entry.group !== 'daily' || (value === 'push' && !supportsPush(entry))) return settings;
+  if (entry.id !== prayerReminderId || (value === 'push' && !supportsPush(entry))) return settings;
   const { reminders } = settings;
   const choice = { ...reminders.choice };
   const key = occurrenceChoiceKey(entry.id, occurrenceKey);

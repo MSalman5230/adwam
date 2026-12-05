@@ -64,6 +64,7 @@ export default function RemindersScreen() {
       track({ event: 'reminder_level_changed', properties: { item: prayerEntry.id, level: choice } });
     }
   };
+  const nightEntry = state.catalog.find((entry) => entry.group === 'daily' && entry.id !== prayerEntry.id && !entry.hidden);
   const openEntry = (entry: GroupedSunnah) => router.push({ pathname: '/item/[id]', params: { id: entry.id } });
   const setPause = (next: Settings['reminders']['pause']) => update((value) => ({
     ...value, reminders: { ...value.reminders, pause: next },
@@ -91,7 +92,9 @@ export default function RemindersScreen() {
       </View>}>
       <PresetCard estimate={pushEstimate(state, year)} preset={currentPreset} onChange={choosePreset} />
       <PrayerTimesCard choices={Object.fromEntries(reminderPrayers.map((prayer) => [prayer, chosenLevel(prayerEntry, state.preferences, prayer)])) as
-        Record<ReminderPrayer, ReminderLevel>} onChoice={choosePrayerLevel} onOpen={() => openEntry(prayerEntry)} />
+        Record<ReminderPrayer, ReminderLevel>} onChoice={choosePrayerLevel} onOpen={() => openEntry(prayerEntry)}
+        night={nightEntry && { entry: nightEntry, choice: level(state, nightEntry.id, year), onChoice: (choice) => chooseLevel(nightEntry, choice),
+          onOpen: () => openEntry(nightEntry) }} />
       <FastingPauseCard duration={duration} until={pause?.until} onToggle={togglePause} onDuration={(days) => {
         setUndoPause(undefined);
         setPause(pauseFor(today, days));

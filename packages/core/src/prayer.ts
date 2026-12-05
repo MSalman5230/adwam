@@ -63,10 +63,11 @@ export type PrayerSettings = Readonly<{
 
 /**
  * `midnight` is the middle of the night, halfway from Maghrib to the next Fajr. It isn't 12 am.
+ * `lastThird` is when the last third of that night begins, two thirds of the way to Fajr.
  * `ishaEnd` is where ʿIshāʾ's time ends by the user's setting: `midnight`, or the next Fajr.
  */
 export type PrayerAnchor =
-  'fajr' | 'sunrise' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha' | 'midnight' | 'ishaEnd';
+  'fajr' | 'sunrise' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha' | 'midnight' | 'lastThird' | 'ishaEnd';
 export type PrayerTimes = Readonly<Record<PrayerAnchor, number>>;
 export const dailyAnchors = [
   'fajr',
@@ -130,7 +131,7 @@ export function prayerTimes(
       throw new RangeError(`Could not calculate ${name} on ${iso}`);
     return Math.round(instant / MINUTE_MS) * MINUTE_MS;
   };
-  const midnight = middleOfTheNight(calculated);
+  const { midnight, lastThird } = night(calculated);
   const nextFajr = () => {
     const instant = new AdhanPrayerTimes(coordinates, adhanDate(isoAdd(calculatedDate, 1)), parameters).fajr.getTime();
     return Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
@@ -155,12 +156,14 @@ export function prayerTimes(
     maghrib: value('maghrib'),
     isha: value('isha'),
     midnight,
+    lastThird,
     ishaEnd: settings.ishaEnd === 'fajr' ? nextFajr() : midnight,
   };
 }
 
-/** adhan's middle of the night, from this Maghrib to the next Fajr. NaN when adhan can't place it. */
-function middleOfTheNight(times: AdhanPrayerTimes): number {
-  const instant = new SunnahTimes(times).middleOfTheNight.getTime();
-  return Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
+/** adhan's middle and last third of the night, from this Maghrib to the next Fajr. NaN when adhan can't place them. */
+function night(times: AdhanPrayerTimes): { midnight: number; lastThird: number } {
+  const sunnah = new SunnahTimes(times);
+  const minute = (instant: number) => Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
+  return { midnight: minute(sunnah.middleOfTheNight.getTime()), lastThird: minute(sunnah.lastThirdOfTheNight.getTime()) };
 }

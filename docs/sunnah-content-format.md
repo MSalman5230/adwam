@@ -25,6 +25,7 @@ packages/content/
     yearly.yaml
     weather.yaml        rain, wind, thunder and eclipses
     disputed.yaml
+    daily.yaml          reminders that sit with the prayer times, such as Qiyām al-Layl
     future.yaml         not shipped yet, such as leaving home
     excluded.yaml       kept to record why each one is left out
   duas.yaml             every duʿāʾ, shared by any Sunnah that uses it
@@ -105,7 +106,7 @@ Each occurrence says which days it falls on, when its card shows, and when it pu
 | Field | Values | Example |
 |---|---|---|
 | `on` | Which days: a weekday, a Hijri date or range, the last day of a month, a weather event or an eclipse | `{ weekday: [mon, thu] }`, `{ hijri: { month: ramadan, day: 20-last } }`, `{ weather: rain-start }` |
-| A time point | A prayer (`fajr`, `sunrise`, `dhuhr`, `jumuah`, `asr`, `maghrib`, `isha`), `midnight`, the middle of the night from Maghrib to the next Fajr rather than 12 am, or `ishaEnd`, where ʿIshāʾ ends by the user's setting: `midnight` or the next Fajr. Moved by `plus` or `minus` and by `day`. | `{ prayer: isha, plus: 15m, day: -1 }` |
+| A time point | A prayer (`fajr`, `sunrise`, `dhuhr`, `jumuah`, `asr`, `maghrib`, `isha`), `midnight`, the middle of the night from Maghrib to the next Fajr rather than 12 am, `lastThird`, when the last third of that night begins, or `ishaEnd`, where ʿIshāʾ ends by the user's setting: `midnight` or the next Fajr. Moved by `plus` or `minus` and by `day`. | `{ prayer: isha, plus: 15m, day: -1 }` |
 | `latest`, `earliest` | The later or earlier of two time points | `{ latest: [{ prayer: asr }, { prayer: jumuah, plus: 90m }] }` |
 | `window` | When the card shows. Either `from` and `to` time points, or a preset. `fallbackTo` is the end to use when `to` doesn't come after `from`. | `fast`, `hijri-day`, `night` |
 | `push` | When to notify, and its title, body and buttons | as in the example |

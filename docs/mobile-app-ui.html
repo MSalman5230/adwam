@@ -421,6 +421,8 @@ button{font:inherit;color:inherit}
 .prayers .prow{padding:10px 0;border-top:1px solid var(--hair)}
 .prayers .prow:first-of-type{border-top:0}
 .prayers .pn{font:500 15.5px/1.3 var(--sans)}
+.prayers .night .pn{display:flex;align-items:center;gap:6px;cursor:pointer}
+.prayers .night .pn .ms{font-size:18px;color:var(--ink-3)}
 
 /* about */
 .about-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 0 22px;border-bottom:1px solid var(--gold-line)}
@@ -943,6 +945,14 @@ const ITEMS = {
     when:'Every day, at each prayer time. The times follow your location and prayer settings.',
     pushNote:'A push as each prayer time begins, and another 15 minutes before its time ends if you haven’t marked it done. Each stays until you tap Done or the time ends.',
     sources:[s('Muslim 612a', SN('muslim:612a')), s('Bukhārī 572', SN('bukhari:572')), s('Nasāʾī 616', SN('nasai:616'), 'Ṣaḥīḥ (Darussalam)'), s('Muslim 638c', SN('muslim:638c'))]},
+  /* Qiyām al-Layl sits with the prayer times and uses their channel, so its push can come in quiet hours */
+  qiyam: {group:'daily', name:'Qiyām al-Layl', tier:'push', def:'inapp',
+    short:'Pray at night, and make duʿāʾ in its last third.',
+    what:['Pray voluntary prayer at night. It is the best prayer after the obligatory ones.', 'In the last third of the night, make duʿāʾ and ask forgiveness. Our Lord descends to the lowest heaven then, answering those who call on Him.'],
+    notes:['The last third is counted from Maghrib to the next Fajr, using your prayer times and any adjustments.'],
+    when:'Every night, from the start of the last third of the night until Fajr.',
+    pushNote:'A push as the last third of the night begins. Like prayer pushes, it can come during quiet hours unless you hold them.',
+    sources:[s('Bukhārī 1145', SN('bukhari:1145')), s('Tirmidhī 3579', SN('tirmidhi:3579'), 'Ṣaḥīḥ (Darussalam)'), s('Muslim 1163a', SN('muslim:1163a'))]},
 };
 const GROUPS = [
   {id:'weekly', name:'Weekly'},
@@ -1142,6 +1152,9 @@ function occsForDay(iso) {
   for (const [k, title, end, endAnchor] of [['fajr', 'Fajr', t.sunrise, 'sunrise'], ['dhuhr', 'Ẓuhr', t.asr, 'ʿAṣr'], ['asr', 'ʿAṣr', t.maghrib, 'Maghrib'], ['maghrib', 'Maghrib', t.isha, 'ʿIshāʾ'], ['isha', 'ʿIshāʾ', ishaEnd(iso), null]]) {
     add({item: 'prayers', prayer: k, title, start: t[k], end, push: t[k], again: end - 15 * MIN, startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
   }
+  /* Qiyām al-Layl: from the start of the last third of the night, two thirds of the way from Maghrib to Fajr, until Fajr */
+  const lastThird = Math.round((t.maghrib + (N.t.fajr - t.maghrib) * 2 / 3) / MIN) * MIN;
+  add({item: 'qiyam', title: 'Qiyām al-Layl', start: lastThird, end: N.t.fajr, push: lastThird, startAnchor: 'time', endAnchor: 'Fajr', check: 'done', noComing: true, noUpcoming: true});
   return (C.occ[iso] = out);
 }
 function rainOcc() {
@@ -1230,8 +1243,8 @@ function pushEstimate() {
   const mo = P('whiteDays') ? 1 : 0;
   let yr = 0; for (const id of itemsIn('yearly')) if (P(id)) yr += ITEMS[id].pushes || 1;
   const weather = ['rain', 'heavyRain', 'wind', 'eclipse'].some(P);
-  const daily = PRAYERS.filter(([k]) => prayerLevel(k) === 'push').length;
-  return {daily, wk, mo, yr, weather, none: !daily && !wk && !mo && !yr && !weather};
+  const daily = PRAYERS.filter(([k]) => prayerLevel(k) === 'push').length, night = P('qiyam');
+  return {daily, night, wk, mo, yr, weather, none: !daily && !night && !wk && !mo && !yr && !weather};
 }
 /* prayer times have their own setup question, so the presets leave them as they are */
 const followsPresets = id => !['disputed', 'daily'].includes(ITEMS[id].group);
@@ -1245,7 +1258,7 @@ function presetOf() {
   return 'custom';
 }
 function applyPreset(p) {
-  S.choice = Object.fromEntries(Object.entries(S.choice).filter(([id]) => id === 'prayers' || id.startsWith('prayers.'))); S.groupOn = {weekly: true, monthly: true, yearly: true, weather: true};
+  S.choice = Object.fromEntries(Object.entries(S.choice).filter(([id]) => ITEMS[id.split('.')[0]]?.group === 'daily')); S.groupOn = {weekly: true, monthly: true, yearly: true, weather: true};
   if (p === 'inapp') for (const id in ITEMS) if (followsPresets(id) && (ITEMS[id].def || ITEMS[id].tier) === 'push') S.choice[id] = 'inapp';
 }
 function estimateText(e = pushEstimate()) {
@@ -1602,13 +1615,14 @@ function renderReminders() {
   return `<header class="appbar"><button class="iconbtn" data-act="back" aria-label="Back">${I('arrow_back')}</button><div class="ab-title">Reminders</div></header>
   <div class="scroll"><div class="ptitle"><h1>Reminders</h1><div class="sub">Each reminder can push, show only in the app, or stay off.</div></div>
     <div class="summary"><div class="over">This adds up to</div><div class="big">${e.none ? 'No pushes' : e.wk ? `About ${e.wk} push${e.wk === 1 ? '' : 'es'} a week` : 'No weekly pushes'}</div>
-      <div class="s">${e.none ? 'Everything still shows on Today.' : [e.daily ? `${e.daily} prayer time${e.daily === 1 ? '' : 's'} a day` : '', e.mo ? `${e.mo} a month` : '', e.yr ? `${e.yr} a year` : '', e.weather ? 'weather when it matters' : ''].filter(Boolean).join(' · ').replace(/^./, c => 'Plus ' + c) || 'Nothing else.'}</div>
+      <div class="s">${e.none ? 'Everything still shows on Today.' : [e.daily ? `${e.daily} prayer time${e.daily === 1 ? '' : 's'} a day` : '', e.night ? 'Qiyām each night' : '', e.mo ? `${e.mo} a month` : '', e.yr ? `${e.yr} a year` : '', e.weather ? 'weather when it matters' : ''].filter(Boolean).join(' · ').replace(/^./, c => 'Plus ' + c) || 'Nothing else.'}</div>
       ${seg([['recommended', 'Recommended'], ['inapp', 'In-app only']], p, 'preset')}
       ${p === 'custom' ? `<div class="custom"><span class="cap" style="margin:0">Custom choices</span><button class="btn text" data-act="preset" data-v="recommended">${I('restart_alt')}Reset</button></div>` : ''}
     </div>
     <section class="prayers"><div class="t" data-act="open" data-item="prayers" role="button" tabindex="0">Prayer times${I('chevron_right')}</div>
       <div class="s" aria-live="polite">${new Set(PRAYERS.map(([k]) => prayerLevel(k))).size > 1 ? 'Each prayer has its own choice below. Push sends a push as it begins, and another before it ends if it isn’t done.' : {push: 'A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
-      ${PRAYERS.map(([k, name]) => `<div class="prow"><div class="pn">${name}</div>${seg(reminderOpts('prayers'), prayerLevel(k), 'pchoice', `data-k="${k}"`)}</div>`).join('')}</section>
+      ${PRAYERS.map(([k, name]) => `<div class="prow"><div class="pn">${name}</div>${seg(reminderOpts('prayers'), prayerLevel(k), 'pchoice', `data-k="${k}"`)}</div>`).join('')}
+      <div class="prow night"><div class="pn" data-act="open" data-item="qiyam" role="button" tabindex="0">Qiyām al-Layl${I('chevron_right')}</div><div class="s">The last third of the night, until Fajr</div>${seg(reminderOpts('qiyam'), level('qiyam'), 'choice', 'data-item="qiyam"')}</div></section>
     <div class="pause"><div class="top"><div class="tx"><div class="t">Pause fasting reminders</div><div class="s">${pauseOn ? (S.pause.until ? 'Paused until ' + fmtLong(S.pause.until) : 'Paused until you turn it off') : 'For illness, travel or any reason. No questions.'}</div></div>${sw(pauseOn, 'pausesw')}</div>
       ${pauseOn ? `<div class="chips">${[[3, '3 days'], [7, '7 days'], [14, '14 days'], [0, 'Until I turn it off']].map(([d, l]) => { const on = d ? S.pause.days === d : !S.pause.until; return `<button class="chip ${on ? 'on' : ''}" data-act="pausefor" data-v="${d}">${on ? I('check') : ''}${l}</button>`; }).join('')}</div>` : ''}</div>
     ${groups}
@@ -1726,6 +1740,7 @@ function notifFor(o, now) {
     case 'lastTen': return Object.assign(base, {title: 'The last ten nights have begun', body: 'Seek Laylat al-Qadr every night until Ramadan ends.', actions: ['Later']});
     /* prayer pushes stay: Clear all leaves them, tapping one keeps it, and one swiped away comes back. Done removes them. */
     case 'prayers': return Object.assign(base, {stays: true, body: 'Mark it done once you’ve prayed.'}, o.ending ? {title: `${o.title} ends in 15 minutes`, actions: ['Done']} : {title: `Time for ${o.title}`, actions: ['Done', 'Later']});
+    case 'qiyam': return Object.assign(base, {stays: true, title: 'Time for Qiyām', body: 'The last third of the night has begun. Pray and make duʿāʾ if you can.', actions: ['Done', 'Later']});
     default: return Object.assign(base, {title: ITEMS[o.item].name, body: o.short || ITEMS[o.item].short, actions: o.check === 'done' ? ['Done', 'Later'] : ['Later']});
   }
 }

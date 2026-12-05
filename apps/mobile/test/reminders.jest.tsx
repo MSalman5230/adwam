@@ -25,6 +25,7 @@ jest.mock('@adwam/content/catalog', () => {
     { ...example, id: 'through-year', group: 'yearly', title: 'Through-year item', tier: 'inapp' },
     { ...example, id: 'hair-nails', group: 'yearly', month: 'dhul-hijjah', title: 'Hair and nails', tier: 'push', rules: ['requires-udhiyah'] },
     { ...example, id: 'disputed-item', group: 'disputed', title: 'Disputed item', tier: 'inapp', default: 'off' },
+    { ...example, id: 'qiyam', group: 'daily', title: 'Qiyām al-Layl', tier: 'push', default: 'inapp' },
   ] };
 }, { virtual: true });
 
@@ -113,8 +114,8 @@ it('gates hair and nails by the yearly answer and offers no Push for disputed it
   await fireEvent.press(screen.getByRole('button', { name: t('reminders.group.weekly') }));
   const yearly = () => screen.getByRole('button', { name: t('reminders.group.yearly') });
   // The prayer-time card always offers Push, so count the others.
-  // Each of the five prayers has its own Push option.
-  const pushes = () => screen.queryAllByRole('radio', { name: t('reminders.push') }).length - 5;
+  // Each of the five prayers and Qiyām has its own Push option.
+  const pushes = () => screen.queryAllByRole('radio', { name: t('reminders.push') }).length - 6;
   await fireEvent.press(yearly());
   expect(screen.getByRole('header', { name: t('reminders.throughYear') })).toBeOnTheScreen();
   expect(pushes()).toBe(0);
@@ -157,6 +158,19 @@ it('sets each prayer on its own, outside the presets', async () => {
 
   await fireEvent.press(screen.getByRole('button', { name: t('reminders.prayers.title') }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/item/[id]', params: { id: 'prayers' } });
+});
+
+it('sets Qiyām al-Layl with the prayer times, In-app until chosen', async () => {
+  await renderReminders();
+  expect(choices('qiyam').getByRole('radio', { name: t('reminders.inapp') })).toBeChecked();
+  expect(screen.getByText(t('reminders.nightWhen'))).toBeOnTheScreen();
+  await fireEvent.press(choices('qiyam').getByRole('radio', { name: t('reminders.push') }));
+  expect(settingsStore.getState().value.reminders.choice).toEqual({ qiyam: 'push' });
+  expect(screen.getByText(new RegExp(t('reminders.night')))).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: t('reminders.inappOnly') }));
+  expect(settingsStore.getState().value.reminders.choice).toMatchObject({ qiyam: 'push' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Qiyām al-Layl' }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/item/[id]', params: { id: 'qiyam' } });
 });
 
 it('omits the Disputed group when no disputed reminders ship', async () => {

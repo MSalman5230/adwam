@@ -89,6 +89,15 @@ Prayer-time reminders are optional and sit outside the Sunnah calendar. They are
 - **Left out.** Prayer cards don't appear in Coming up or on Upcoming, and the push estimate lists them separately, as "5 prayer times a day".
 - **Timing.** Like every local reminder, prayer pushes use approximate alarms with no exact-alarm permission, so Android may deliver one late, by up to an hour. A prayer push that arrives after its time has ended isn't shown.
 
+## Qiyām al-Layl
+
+A night reminder that sits with the prayer times. It is a content entry, `qiyam` in `sunnah/daily.yaml`, with its evidence: Bukhārī 1145, Tirmidhī 3579 and Muslim 1163a.
+
+- **Choice.** Push, In-app or Off, in its own row under the five prayers on Reminders, and on its detail screen. It starts In-app, so its card shows without a push. The presets leave it as it is.
+- **Card.** From the start of the last third of the night until Fajr, a card on Today titled Qiyām al-Layl, with a Done tick, saved under keys such as `qiyam:2026-12-14`, dated by the evening the night begins. The last third is two thirds of the way from Maghrib to the next Fajr, adhan's `lastThirdOfTheNight`, so it follows the prayer settings and adjustments. Like the prayer cards, it isn't in Coming up or on Upcoming.
+- **Push.** With Push, "Time for Qiyām" as the last third begins, with Done and Later, on the Prayer times channel. Like a prayer push, it can come in quiet hours unless they hold prayer pushes, it stays until Done or Fajr, and it has no second push.
+- **Estimate.** The Reminders total adds "Qiyām each night" when it pushes.
+
 ## Sunnah detail
 
 The detail screen opens from a card, a banner, a Coming up or Upcoming row, an item in Reminders, or a push. Its title moves into the top bar on scroll. From top to bottom:

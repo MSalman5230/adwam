@@ -2,6 +2,7 @@ import type { ContentGroup, GroupedSunnah } from '@adwam/content/schema';
 
 import type { CivilDate } from './civil';
 import type { DaySettings } from './day';
+import { prayerReminderId } from './prayer-reminders';
 import type { QuietHours } from './quiet-hours';
 import {
   occurrencesForDay,
@@ -54,7 +55,7 @@ const levelRank: Record<ReminderLevel, number> = { off: 0, inapp: 1, push: 2 };
 export function chosenLevel(entry: GroupedSunnah, preferences: ReminderPreferences, occurrenceKey?: string): ReminderLevel {
   const base = preferences.choice?.[entry.id] ?? entry.default ?? entry.tier;
   let choice = base;
-  if (entry.group === 'daily') {
+  if (entry.id === prayerReminderId) {
     const own = (key: string) => preferences.choice?.[occurrenceChoiceKey(entry.id, key)] ?? base;
     choice = occurrenceKey !== undefined ? own(occurrenceKey)
       : entry.occurrences.reduce<ReminderLevel>((best, { key }) => {
@@ -67,7 +68,7 @@ export function chosenLevel(entry: GroupedSunnah, preferences: ReminderPreferenc
 
 /** Whether a prayer-time reminder's occurrences have different levels. */
 export function mixedLevels(entry: GroupedSunnah, preferences: ReminderPreferences): boolean {
-  if (entry.group !== 'daily') return false;
+  if (entry.id !== prayerReminderId) return false;
   return new Set(entry.occurrences.map(({ key }) => chosenLevel(entry, preferences, key ?? ''))).size > 1;
 }
 
@@ -104,7 +105,7 @@ function requiresUdhiyah(occurrence: Occurrence, preferences: ReminderPreference
 /** The level of one occurrence: a prayer can have its own, and everything else follows its reminder. */
 export function occurrenceLevel(occurrence: Occurrence, state: ReminderState): ReminderLevel {
   const { entry, definition } = occurrence;
-  if (entry.group !== 'daily') return level(state, entry.id, occurrence.hijri.year);
+  if (entry.id !== prayerReminderId) return level(state, entry.id, occurrence.hijri.year);
   return chosenLevel(entry, state.preferences, definition.key ?? '');
 }
 

@@ -18,19 +18,20 @@ export type {
   WeatherKind,
 } from './timing.ts';
 
-/** The section files under `sunnah/`. */
+/**
+ * The section files under `sunnah/`. `daily` holds reminders that sit with the
+ * prayer times, such as Qiyām al-Layl. The prayer-time reminder is in `daily` too,
+ * but core builds it from the user's prayer times rather than reading a file.
+ */
 export const groups = [
   'weekly',
   'monthly',
   'yearly',
   'weather',
   'disputed',
+  'daily',
 ] as const;
-/**
- * A reminder's section. `daily` holds the prayer-time reminder, which core
- * builds from the user's prayer times rather than reading from a content file.
- */
-export type ContentGroup = (typeof groups)[number] | 'daily';
+export type ContentGroup = (typeof groups)[number];
 
 const webUrl = z.url({ protocol: /^https$/ });
 const reviewed = z.strictObject({ by: wording, on: z.iso.date() });
