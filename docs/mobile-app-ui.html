@@ -1079,9 +1079,12 @@ function quietEnd(ms) {
   if (a === b || (a < b ? min < a || min >= b : min < a && min >= b)) return null;
   return localToMs(a > b && min >= a ? isoAdd(iso, 1) : iso, b, city().tz);
 }
-/* a prayer push comes on time, even in quiet hours, unless the user holds it; then it waits for them to end, if its time lasts */
+/* the Prayer times channel carries the five prayers and Qiyām. Its pushes stay until Done or their time ends. */
+const onPrayerChannel = o => ITEMS[o.item]?.group === 'daily';
+/* a push on it comes on time, even in quiet hours, unless the user holds them; then it waits for them to end, if its
+   time lasts, and is dropped if it doesn't, as Qiyām is when quiet hours end after Fajr */
 function prayerPush(o) {
-  const end = o.item === 'prayers' && !S.prayerQuiet ? quietEnd(o.push) : null;
+  const end = onPrayerChannel(o) && !S.prayerQuiet ? quietEnd(o.push) : null;
   return end === null ? o : Object.assign({}, o, {push: end < o.end ? end : null});
 }
 
@@ -1752,9 +1755,10 @@ function pushesBetween(a, b) {
   return all.flatMap(withAgain).filter(o => o.push && o.push > a && o.push <= b && pushAllowed(o) && !(o.item === 'kahf') && !(o.check === 'done' && isDone(o)) && !seen.has(o.key + o.push) && seen.add(o.key + o.push)).sort((x, y) => y.push - x.push);
 }
 /* a prayer's pushes: the first, then "again" if it still comes 15 minutes or more after it once quiet hours hold them.
-   Each stays until the next one arrives or the prayer's time ends. */
+   Each stays until the next one arrives or the prayer's time ends. Qiyām's one push stays until Fajr. */
 function withAgain(o) {
   const first = Object.assign({}, prayerPush(o));
+  if (onPrayerChannel(o)) first.until = o.end;
   if (!o.again) return [first];
   const again = prayerPush(Object.assign({}, o, {push: o.again}));
   const comes = again.push && again.push - (first.push ?? o.push) >= 15 * MIN;

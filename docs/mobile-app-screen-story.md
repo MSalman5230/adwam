@@ -95,7 +95,7 @@ A night reminder that sits with the prayer times. It is a content entry, `qiyam`
 
 - **Choice.** Push, In-app or Off, in its own row under the five prayers on Reminders, and on its detail screen. It starts In-app, so its card shows without a push. The presets leave it as it is.
 - **Card.** From the start of the last third of the night until Fajr, a card on Today titled Qiyām al-Layl, with a Done tick, saved under keys such as `qiyam:2026-12-14`, dated by the evening the night begins. The last third is two thirds of the way from Maghrib to the next Fajr, adhan's `lastThirdOfTheNight`, so it follows the prayer settings and adjustments. Like the prayer cards, it isn't in Coming up or on Upcoming.
-- **Push.** With Push, "Time for Qiyām" as the last third begins, with Done and Later, on the Prayer times channel. Like a prayer push, it can come in quiet hours unless they hold prayer pushes, it stays until Done or Fajr, and it has no second push.
+- **Push.** With Push, "Time for Qiyām" as the last third begins, with Done and Later, on the Prayer times channel. Like a prayer push, it can come in quiet hours, it stays until Done or Fajr, and it has no second push. When quiet hours hold prayer pushes, it waits until they end, and is dropped if they end after Fajr.
 - **Estimate.** The Reminders total adds "Qiyām each night" when it pushes.
 
 ## Sunnah detail
