@@ -25,6 +25,15 @@ jobs:
       - run: node --test scripts/*.test.mjs
       - run: pnpm --filter @adwam/content calendar --check
       - run: pnpm --filter @adwam/mobile check:routes
+      # The production server deploy runs this check and stops on content still in review.
+      # Running it on the Release PR shows the problem before the merge tags a version.
+      - name: Check the content is approved for release
+        if: startsWith(github.head_ref, 'release-please--')
+        run: |
+          if ! pnpm --filter @adwam/content validate --release; then
+            echo "::error title=Content not approved::Production won't deploy content that is still in review or evidence without a reviewer. Approve each item listed above, or move it out of the release, before merging."
+            exit 1
+          fi
 
   database:
     name: Database tests

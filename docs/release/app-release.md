@@ -5,7 +5,7 @@ How a new version reaches Google Play. The design is in [CI and releases](ci-and
 ## Before merging the Release PR
 
 1. **Check the Release PR.** release-please keeps **chore: release x.y.z** open on GitHub. Check that the version and changelog are right and the required checks passed. They start on their own. If the number is wrong, an agent adds a `Release-As: x.y.z` footer to a commit.
-2. **Content.** The owner has approved any new or changed content, and `pnpm --filter @adwam/content validate --release` passes on `master`.
+2. **Content.** The owner has approved any new or changed content. On the Release PR, **Workspace checks** runs `pnpm --filter @adwam/content validate --release` and fails while any content is still in review or any evidence it uses has no reviewer. The production deploy runs the same check, so merging anyway would tag the version and then stop before anything ships.
 3. **Staging.** Testers have used this code on the Preview app. If the reminder issue **Preview needs a new build** is open, press **Android preview build** first and test the new APK.
 4. **Play's target API.** Compare the app's target API with the [current Play requirement](https://support.google.com/googleplay/android-developer/answer/11926878).
 5. **Migrations.** Read the new migrations. Each one must keep the current Play version working, because some users will stay on it for weeks.
