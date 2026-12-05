@@ -13,7 +13,7 @@ import { appVersion } from '../../services/app-version';
 import { openNotificationSettings } from '../../services/notification-settings';
 import { HijriSheet, JumuahSheet, LocationSheet, PrayerSheet } from '../../settings/place-time-sheets';
 import { AppearanceSheet, PauseSheet, PrivacySheet, QuietSheet, UdhiyahSheet } from '../../settings/preference-sheets';
-import { reminderCatalog } from '../../state/reminder-catalog';
+import { prayerEntry, reminderCatalog } from '../../state/reminder-catalog';
 import { selectReminderState } from '../../state/selectors';
 import { useClock, useReminderStores } from '../../state/useClock';
 import { isTestBuild } from '../../theme/isTestBuild';
@@ -67,10 +67,14 @@ export default function SettingsScreen() {
     }, wallFormat),
     pause: activePause ? pauseDate ? t('settings.pauseUntil', { date: pauseDate }) : t('settings.pauseIndefinite') : t('reminders.off'),
     city: t(location.source === 'current' ? 'settings.currentLocation' : 'settings.chosenCity', { city: location.name }),
-    prayer: t('settings.prayerSummary', {
-      method: t(`settings.prayerMethodsShort.${prayer.method}`),
-      asr: t(prayer.asr === 'hanafi' ? 'settings.asrHanafi' : 'settings.asrStandard'),
-    }),
+    prayer: [
+      t('settings.prayerSummary', {
+        method: t(`settings.prayerMethodsShort.${prayer.method}`),
+        asr: t(prayer.asr === 'hanafi' ? 'settings.asrHanafi' : 'settings.asrStandard'),
+      }),
+      prayer.ishaEnd === 'fajr' && t('settings.prayerIshaFajr'),
+      Object.values(prayer.adjust).some(Boolean) && t('settings.prayerAdjusted'),
+    ].filter(Boolean).join(' · '),
     jumuah: prayer.jumuah.mode === 'dhuhr' ? t('settings.jumuahDhuhr') : t('settings.wallTime', { time: prayer.jumuah.minutes * MINUTE_MS }, wallFormat),
     hijri: t('settings.hijriSummary', {
       method: t(`sheet.hijri.${hijri.method}`),
@@ -110,7 +114,10 @@ export default function SettingsScreen() {
         </Group>
       </ScrollView>
       {sheet === 'city' && <LocationSheet {...sheetProps} />}
-      {sheet === 'prayer' && <PrayerSheet {...sheetProps} />}
+      {sheet === 'prayer' && <PrayerSheet {...sheetProps} onEvidence={prayerEntry.evidence.length ? () => {
+        closeSheet();
+        router.push({ pathname: '/item/[id]', params: { id: prayerEntry.id } });
+      } : undefined} />}
       {sheet === 'jumuah' && <JumuahSheet {...sheetProps} />}
       {sheet === 'hijri' && <HijriSheet {...sheetProps} />}
       {sheet === 'quiet' && <QuietSheet {...sheetProps} />}

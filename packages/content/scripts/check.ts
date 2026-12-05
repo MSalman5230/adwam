@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parse } from 'yaml';
 
 import {
+  builtInSchema,
   collectionsSchema,
   duaSchema,
   groups,
@@ -65,7 +66,7 @@ export async function loadContent(
     );
   }
 
-  const [lists, future, excluded, duas, hadith, quran, other, collections] =
+  const [lists, future, excluded, duas, hadith, quran, other, collections, builtIn] =
     await Promise.all([
       Promise.all(
         groups.map(async (group) => {
@@ -90,6 +91,7 @@ export async function loadContent(
       yamlFile(root, 'evidence/quran.yaml', z.array(quranSchema), []),
       yamlFile(root, 'evidence/other.yaml', z.array(otherSourceSchema), []),
       yamlFile(root, 'collections.yaml', collectionsSchema, {}),
+      yamlFile(root, 'built-in.yaml', z.array(builtInSchema), []),
     ]);
 
   for (const [expected, rows] of [
@@ -108,6 +110,7 @@ export async function loadContent(
     duas,
     evidence: { hadith, quran, other },
     collections,
+    builtIn,
     unshipped: [...future, ...excluded],
   };
 }
@@ -170,6 +173,7 @@ export async function validateContent(
 ): Promise<string[]> {
   const errors: string[] = [];
   const { sunnahs, unshipped, duas, evidence, collections } = data;
+  const builtIn = data.builtIn ?? [];
   const sources = [...evidence.hadith, ...evidence.quran, ...evidence.other];
   const evidenceIds = duplicateIds(sources, 'evidence', errors);
   const duaIds = duplicateIds(duas, 'duʿāʾ', errors);
@@ -255,6 +259,15 @@ export async function validateContent(
     for (const value of prose) if (value) checkProse(value, entry.id, errors);
   }
 
+  duplicateIds(builtIn, 'built-in reminder', errors);
+  for (const entry of builtIn) {
+    if (release && entry.status !== 'published') {
+      errors.push(`${entry.id}: release content must be published`);
+    }
+    requireReferences(entry.id, entry.evidence, evidenceIds, 'evidence');
+    for (const value of entry.notes ?? []) checkProse(value, entry.id, errors);
+  }
+
   for (const entry of unshipped) {
     requireReferences(entry.id, entry.evidence ?? [], evidenceIds, 'evidence');
     for (const value of [
@@ -314,7 +327,7 @@ export async function validateContent(
       live.some((entry) => entry.duas.includes(dua.id)),
     );
     const usedSources = new Set(
-      [...live, ...usedDuas].flatMap((entry) => entry.evidence),
+      [...live, ...usedDuas, ...builtIn].flatMap((entry) => entry.evidence),
     );
     for (const item of [
       ...usedDuas,

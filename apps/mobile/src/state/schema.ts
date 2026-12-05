@@ -1,3 +1,4 @@
+import { adjustableTimes, prayerAdjustmentLimit, type AdjustableTime } from '@adwam/core';
 import { z } from 'zod';
 
 const minute = z.int().min(0).max(1439);
@@ -26,12 +27,16 @@ export const locationSchema = z.object({
 export const prayerMethods = [
   'mwl', 'isna', 'egypt', 'makkah', 'karachi', 'turkey', 'singapore', 'dubai', 'kuwait', 'qatar', 'moonsighting',
 ] as const;
+const adjustment = z.int().min(-prayerAdjustmentLimit).max(prayerAdjustmentLimit);
 const prayer = z.object({
   method: z.enum(prayerMethods), asr: z.enum(['standard', 'hanafi']),
   jumuah: z.discriminatedUnion('mode', [
     z.object({ mode: z.literal('dhuhr') }),
     z.object({ mode: z.literal('fixed'), minutes: minute }),
   ]),
+  ishaEnd: z.enum(['middle', 'fajr']).default('middle'),
+  adjust: z.object(Object.fromEntries(adjustableTimes.map((name) => [name, adjustment.optional()])) as
+    Record<AdjustableTime, z.ZodOptional<typeof adjustment>>).default({}),
 });
 
 const reminderPreferences = z.object({
@@ -59,7 +64,7 @@ export const settingsSchema = z.object({
   setupDone: z.boolean().default(false),
   appearance: z.enum(['system', 'light', 'dark']).default('system'),
   location: locationSchema.nullable().default(null),
-  prayer: prayer.default({ method: 'mwl', asr: 'standard', jumuah: { mode: 'dhuhr' } }),
+  prayer: prayer.default({ method: 'mwl', asr: 'standard', jumuah: { mode: 'dhuhr' }, ishaEnd: 'middle', adjust: {} }),
   hijri: z.object({
     method: z.enum(['umalqura', 'civil']).default('umalqura'),
     shift: z.union([z.literal(-1), z.literal(0), z.literal(1)]).default(0),

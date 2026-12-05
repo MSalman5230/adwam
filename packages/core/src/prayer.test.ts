@@ -31,6 +31,32 @@ describe('prayer times', () => {
     expect(hanafi.asr).toBeGreaterThan(standard.asr);
   });
 
+  it('moves each time by its adjustment, and the middle of the night with Maghrib and Fajr', () => {
+    const iso = '2026-12-14';
+    const base = prayerTimes(iso, london, settings.prayer);
+    const adjust = { fajr: -10, sunrise: 2, dhuhr: 3, asr: 30, maghrib: 4, isha: -30 };
+    const moved = prayerTimes(iso, london, { ...settings.prayer, adjust });
+    for (const [name, minutes] of Object.entries(adjust)) {
+      expect(moved[name as keyof typeof adjust] - base[name as keyof typeof adjust]).toBe(minutes * 60_000);
+    }
+    expect(moved.jumuah).toBe(moved.dhuhr);
+    const nextFajr = prayerTimes(isoAdd(iso, 1), london, { ...settings.prayer, adjust }).fajr;
+    expect(Math.abs(moved.midnight - (moved.maghrib + (nextFajr - moved.maghrib) / 2))).toBeLessThanOrEqual(60_000);
+    expect(moved.midnight).not.toBe(base.midnight);
+    for (const minutes of [31, -31, 1.5]) {
+      expect(() => prayerTimes(iso, london, { ...settings.prayer, adjust: { asr: minutes } })).toThrow(RangeError);
+    }
+  });
+
+  it('ends ʿIshāʾ at the middle of the night unless the user chooses Fajr', () => {
+    const iso = '2026-12-14';
+    const middle = prayerTimes(iso, london, settings.prayer);
+    expect(middle.ishaEnd).toBe(middle.midnight);
+    expect(prayerTimes(iso, london, { ...settings.prayer, ishaEnd: 'middle' }).ishaEnd).toBe(middle.midnight);
+    const fajr = { ...settings.prayer, ishaEnd: 'fajr', adjust: { fajr: 5 } } as const;
+    expect(prayerTimes(iso, london, fajr).ishaEnd).toBe(prayerTimes(isoAdd(iso, 1), london, fajr).fajr);
+  });
+
   it.each<Place>([
     {
       latitude: 59.9139,

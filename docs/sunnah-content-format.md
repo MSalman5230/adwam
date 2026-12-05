@@ -33,6 +33,7 @@ packages/content/
     quran.yaml
     other.yaml          fatwas and books
   collections.yaml      hadith collections: names and link patterns
+  built-in.yaml         notes and evidence for reminders built in code, such as prayer times
   sources/              the sunnah.com and Quran.com texts the evidence quotes, copied by script
   messages/en.json      UI wording, separate from Sunnah content
   schema/               the rules each file must follow
@@ -104,7 +105,7 @@ Each occurrence says which days it falls on, when its card shows, and when it pu
 | Field | Values | Example |
 |---|---|---|
 | `on` | Which days: a weekday, a Hijri date or range, the last day of a month, a weather event or an eclipse | `{ weekday: [mon, thu] }`, `{ hijri: { month: ramadan, day: 20-last } }`, `{ weather: rain-start }` |
-| A time point | A prayer (`fajr`, `sunrise`, `dhuhr`, `jumuah`, `asr`, `maghrib`, `isha`), or `midnight`, the middle of the night from Maghrib to the next Fajr rather than 12 am. Moved by `plus` or `minus` and by `day`. | `{ prayer: isha, plus: 15m, day: -1 }` |
+| A time point | A prayer (`fajr`, `sunrise`, `dhuhr`, `jumuah`, `asr`, `maghrib`, `isha`), `midnight`, the middle of the night from Maghrib to the next Fajr rather than 12 am, or `ishaEnd`, where ʿIshāʾ ends by the user's setting: `midnight` or the next Fajr. Moved by `plus` or `minus` and by `day`. | `{ prayer: isha, plus: 15m, day: -1 }` |
 | `latest`, `earliest` | The later or earlier of two time points | `{ latest: [{ prayer: asr }, { prayer: jumuah, plus: 90m }] }` |
 | `window` | When the card shows. Either `from` and `to` time points, or a preset. `fallbackTo` is the end to use when `to` doesn't come after `from`. | `fast`, `hijri-day`, `night` |
 | `push` | When to notify, and its title, body and buttons | as in the example |
@@ -254,6 +255,21 @@ Entries in `evidence/other.yaml` have no excerpt. They carry a summary in Adwam'
 A `book` entry names the author, the title, a volume and page locator, and a link if one exists. al-Shāfiʿī's *al-Umm*, cited for al-Kahf, is a book.
 
 Use `archive` for an existing public copy. Use `archiveCapture: { file: <filename>.json, fetched: <date> }` for a saved browser copy. The private archive uses those filenames.
+
+### Built-in reminders
+
+Core builds the prayer-time reminder from the user's prayer times, so it has no section file. `built-in.yaml` gives it the notes and evidence its detail screen shows:
+
+```yaml
+- id: prayers                 # a built-in reminder's ID
+  status: review              # review or published, as for a Sunnah
+  notes:
+    - <differences of opinion, in Adwam's words>
+  evidence: [muslim-612a, bukhari-572, nasai-616, muslim-638c]
+  reviewed: { by: <reviewer's name>, on: <date> }
+```
+
+Test builds include a `review` entry and its evidence. A release needs it published, with a reviewer, and its evidence reviewed.
 
 ### Collections
 

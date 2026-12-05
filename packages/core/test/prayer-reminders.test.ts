@@ -65,6 +65,17 @@ it('keeps each prayer open until the next prayer time, sunrise for Fajr, and the
   expect(Math.abs(times.midnight - (times.maghrib + (tomorrow.fajr - times.maghrib) / 2))).toBeLessThanOrEqual(MINUTE_MS);
 });
 
+it('keeps ʿIshāʾ until Fajr, with its last push 15 minutes before, when the user chooses Fajr', () => {
+  const untilFajr = { ...calendar, prayer: { ...calendar.prayer, ishaEnd: 'fajr' } } as const;
+  const state = { ...pushing, calendar: untilFajr };
+  const tomorrow = day(isoAdd(date, 1), untilFajr).times;
+  const isha = reminderOccurrences(date, state).find(({ key }) => key === `prayers.isha:${date}`);
+  expect([isha?.start, isha?.end]).toEqual([times.isha, tomorrow.fajr]);
+  const ending = planNotifications(times.isha - MINUTE_MS, state).find(({ id }) => id === `prayers.isha:${date}|ending`);
+  expect(ending?.at).toBe(tomorrow.fajr - minutes(15));
+  expect(ending?.keepUntil).toBe(tomorrow.fajr);
+});
+
 it('keeps ʿIshāʾ until Fajr on nights it begins after the middle of the night', () => {
   const north = {
     place: { latitude: 63.4305, longitude: 10.3951, timeZone: 'Europe/Oslo', countryCode: 'NO' },

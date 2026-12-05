@@ -7,7 +7,8 @@ export const wording = z
   .refine((value) => value.trim().length > 0);
 /**
  * `midnight` is the middle of the night: halfway from Maghrib to the next Fajr, as adhan's
- * `SunnahTimes` gives it. It isn't 12 am.
+ * `SunnahTimes` gives it. It isn't 12 am. `ishaEnd` is where ʿIshāʾ's time ends by the user's
+ * setting: the middle of the night, or the next Fajr.
  */
 export const prayerAnchor = z.enum([
   'fajr',
@@ -18,6 +19,7 @@ export const prayerAnchor = z.enum([
   'maghrib',
   'isha',
   'midnight',
+  'ishaEnd',
 ]);
 export const hijriMonth = z.enum([
   'muharram',

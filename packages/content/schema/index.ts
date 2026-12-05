@@ -102,6 +102,26 @@ export const sunnahSchema = z
     }
   });
 
+/** The reminders core builds in code, which a content file can give notes and evidence. */
+export const builtInIds = ['prayers'] as const;
+export const builtInSchema = z
+  .strictObject({
+    id: z.enum(builtInIds),
+    status: z.enum(['review', 'published']),
+    notes: z.array(wording).optional(),
+    evidence: z.array(id),
+    reviewed: reviewed.optional(),
+  })
+  .superRefine((entry, context) => {
+    if (entry.status === 'published' && !entry.reviewed) {
+      context.addIssue({
+        code: 'custom',
+        path: ['reviewed'],
+        message: 'Published entries need a reviewer and date',
+      });
+    }
+  });
+
 export const unshippedSunnahSchema = z.strictObject({
   id,
   status: z.enum(['future', 'excluded']),
@@ -225,6 +245,7 @@ export type OtherEvidence = z.infer<typeof otherSourceSchema>;
 export type Dua = z.infer<typeof duaSchema>;
 export type Collections = z.infer<typeof collectionsSchema>;
 export type SourceCopy = z.infer<typeof sourceCopySchema>;
+export type BuiltIn = z.infer<typeof builtInSchema>;
 export type GroupedSunnah = Sunnah & { group: ContentGroup };
 
 export type Content = {
@@ -237,4 +258,6 @@ export type Content = {
     other: OtherEvidence[];
   };
   collections: Collections;
+  /** Notes and evidence for the built-in reminders, from `built-in.yaml`. */
+  builtIn?: BuiltIn[];
 };
