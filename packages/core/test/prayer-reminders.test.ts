@@ -7,7 +7,7 @@ import { day } from '../src/day';
 import { keepShowing, laterFor, planNotifications, type NotificationState } from '../src/notifications';
 import { prayerReminder, reminderPrayers, type PrayerReminderCopy } from '../src/prayer-reminders';
 import { applyPreset, presetOf, pushEstimate } from '../src/presets';
-import { level, reminderOccurrences } from '../src/rules';
+import { chosenLevel, level, mixedLevels, occurrenceEnabled, reminderOccurrences } from '../src/rules';
 import { todayState, upcomingRows } from '../src/views';
 
 const { sunnahs } = await checkedContent();
@@ -268,4 +268,29 @@ it('leaves the prayer reminder out of the presets and the weekly estimate', () =
   expect(applyPreset({ ...pushing, preferences: { choice: {} } }, 'recommended').choice).toEqual({});
   const onlyPrayers = { ...pushing, preferences: { ...inapp, choice: { ...inapp.choice } } };
   expect(pushEstimate(onlyPrayers, year)).toMatchObject({ daily: 5, weekly: 0, none: false });
+});
+
+it('gives each prayer its own choice, falling back to the prayer reminder’s choice', () => {
+  const year = 1448;
+  const choice = { prayers: 'push', 'prayers.fajr': 'off', 'prayers.isha': 'inapp' } as const;
+  const state = { ...pushing, preferences: { ...pushing.preferences, choice } };
+  const shown = reminderOccurrences(date, state).filter(({ entry }) => entry.id === 'prayers');
+  const enabled = shown.filter((occurrence) => occurrenceEnabled(occurrence, state)).map(({ definition }) => definition.key);
+  expect(enabled).toEqual(['dhuhr', 'asr', 'maghrib', 'isha']);
+  const plan = planNotifications(times.fajr - MINUTE_MS, state);
+  expect(firstPushes(plan).filter(({ id }) => id.endsWith(`${date}|main`)).map(({ id }) => id.split('.')[1]?.split(':')[0]))
+    .toEqual(['dhuhr', 'asr', 'maghrib']);
+  expect(level(state, 'prayers', year)).toBe('push');
+  expect(mixedLevels(prayers, state.preferences)).toBe(true);
+  expect(pushEstimate(state, year)).toMatchObject({ daily: 3 });
+  expect(applyPreset(state, 'inapp').choice).toMatchObject(choice);
+  expect(presetOf(state)).toBe('recommended');
+
+  const onlyMaghrib = { ...pushing, preferences: { ...pushing.preferences, choice: { 'prayers.maghrib': 'push' } } } as const;
+  expect(chosenLevel(prayers, onlyMaghrib.preferences)).toBe('push');
+  expect(chosenLevel(prayers, onlyMaghrib.preferences, 'fajr')).toBe('off');
+  expect(firstPushes(planNotifications(times.fajr - MINUTE_MS, onlyMaghrib)).map(({ id }) => id))
+    .toEqual(expect.arrayContaining([`prayers.maghrib:${date}|main`]));
+  expect(firstPushes(planNotifications(times.fajr - MINUTE_MS, onlyMaghrib)).every(({ id }) => id.startsWith('prayers.maghrib:'))).toBe(true);
+  expect(mixedLevels(prayers, pushing.preferences)).toBe(false);
 });

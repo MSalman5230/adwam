@@ -33,7 +33,9 @@ export type {
   OccurrencePush,
   ReminderLevel,
 } from './occurrences';
-export { chosenLevel, isDone, level, paused, pushAllowed, reminderOccurrences, visible } from './rules';
+export {
+  chosenLevel, isDone, level, mixedLevels, occurrenceChoiceKey, occurrenceLevel, paused, pushAllowed, reminderOccurrences, visible,
+} from './rules';
 export type { FastingPause, ReminderPreferences, ReminderState, ReminderTracking } from './rules';
 export { keepShowing, laterFor, planNotifications, serverNotificationKind } from './notifications';
 export type { NotificationState, PlannedNotification } from './notifications';

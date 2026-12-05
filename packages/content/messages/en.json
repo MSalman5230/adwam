@@ -167,7 +167,8 @@
       "noPushTime": "Shows on Today during its window. This one has no push time.",
       "inapp": "Shows on Today during its window, with no notification.",
       "custom": "{{text}}",
-      "push": "A notification at its push time, and a card on Today."
+      "push": "A notification at its push time, and a card on Today.",
+      "mixed": "Each prayer has its own choice, set on the Reminders screen. Choosing here sets all five."
     },
     "status": {
       "banner": "Active now · on Today as a banner",
@@ -454,7 +455,8 @@
       "title": "Prayer times",
       "push": "A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done",
       "inapp": "A card on Today as each prayer begins, with no push",
-      "off": "No prayer-time reminders"
+      "off": "No prayer-time reminders",
+      "mixed": "Each prayer has its own choice below. Push sends a push as it begins, and another before it ends if it isn’t done."
     },
     "preferred": "Recommended",
     "inappOnly": "In-app only",

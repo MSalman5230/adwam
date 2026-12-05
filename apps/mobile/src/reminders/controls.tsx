@@ -1,5 +1,7 @@
 import type { GroupedSunnah } from '@adwam/content/schema';
-import { hijriMonths, level, type CivilDate, type Preset, type PushEstimate, type ReminderLevel, type ReminderState } from '@adwam/core';
+import {
+  hijriMonths, level, reminderPrayers, type CivilDate, type Preset, type PushEstimate, type ReminderLevel, type ReminderPrayer, type ReminderState,
+} from '@adwam/core';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -46,20 +48,32 @@ export function PresetCard({ estimate, preset, onChange }: { estimate: PushEstim
   </Panel>;
 }
 
-export function PrayerTimesCard({ choice, onChoice, onOpen }: {
-  choice: ReminderLevel; onChoice: (value: ReminderLevel) => void; onOpen: () => void;
+/** The prayer-time reminder, with a Push, In-app or Off choice for each prayer. */
+export function PrayerTimesCard({ choices, onChoice, onOpen }: {
+  choices: Readonly<Record<ReminderPrayer, ReminderLevel>>; onChoice: (prayer: ReminderPrayer, value: ReminderLevel) => void; onOpen: () => void;
 }) {
   const { palette } = useTheme();
   const title = t('reminders.prayers.title');
+  const levels = new Set(reminderPrayers.map((prayer) => choices[prayer]));
+  const [only] = levels;
   return <Panel style="prayers">
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onOpen} style={styles.itemTitle}>
       <Prose style={[typography.cardTitle, styles.itemName]}>{title}</Prose>
       <Icon name="chevron_right" size={18} color={palette.ink3} />
     </Pressable>
-    <Prose accessibilityLiveRegion="polite" style={[typography.caption, { color: palette.ink2 }]}>{t(`reminders.prayers.${choice}`)}</Prose>
-    <View style={styles.prayerOptions}>
-      <Segmented testID="reminders-prayers" label={title} options={reminderOptions(prayerEntry)} value={choice} onChange={onChoice} />
-    </View>
+    <Prose accessibilityLiveRegion="polite" style={[typography.caption, { color: palette.ink2 }]}>
+      {levels.size === 1 && only ? t(`reminders.prayers.${only}`) : t('reminders.prayers.mixed')}
+    </Prose>
+    {reminderPrayers.map((prayer, index) => {
+      const name = t(`calendar.prayer.${prayer}`);
+      return <View key={prayer} style={[styles.prayerRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.hair }]}>
+        <Prose style={typography.listTitle}>{name}</Prose>
+        <View style={styles.prayerOptions}>
+          <Segmented testID={`reminders-prayers-${prayer}`} label={name} options={reminderOptions(prayerEntry)} value={choices[prayer]}
+            onChange={(value) => onChoice(prayer, value)} />
+        </View>
+      </View>;
+    })}
   </Panel>;
 }
 
@@ -177,7 +191,8 @@ const styles = StyleSheet.create({
   custom: { marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   pause: { paddingVertical: 14, paddingLeft: 16, paddingRight: 14 },
   prayers: { paddingTop: 4, paddingBottom: 14, paddingHorizontal: 16 },
-  prayerOptions: { marginTop: 10 },
+  prayerOptions: { marginTop: 8 },
+  prayerRow: { paddingVertical: 10 },
   pauseHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pauseOptions: { marginTop: 8 },
   grow: { flex: 1 },

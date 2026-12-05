@@ -172,7 +172,7 @@ apps/mobile/
 
 | Store | What it holds | Saved on the phone |
 |---|---|---|
-| settings | Place, prayer method, ʿAṣr rule, ʿIshāʾ end, prayer-time adjustments, Jumuʿah time, Hijri method and shift, accepted corrections, quiet hours and whether eclipses and prayer times may notify in them, theme, reminder choices including prayer times, group switches, pause, the uḍḥiyah answer for each Hijri year | Yes |
+| settings | Place, prayer method, ʿAṣr rule, ʿIshāʾ end, prayer-time adjustments, Jumuʿah time, Hijri method and shift, accepted corrections, quiet hours and whether eclipses and prayer times may notify in them, theme, reminder choices including each prayer's own (`prayers.fajr` and so on), group switches, pause, the uḍḥiyah answer for each Hijri year | Yes |
 | trackers | Done ticks, fasting log, make-up count, dismissed notices | Yes |
 | server | Offered corrections and the user's answers, current weather events, last sync time | Yes, as a cache |
 | clock | The current minute. In test builds, the debug screen can change it. | No |

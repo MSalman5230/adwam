@@ -1,7 +1,7 @@
 import type { GroupedSunnah, OccurrenceDefinition } from '@adwam/content/schema';
 
 import type { ReminderLevel } from './occurrences';
-import { chosenLevel, level, type ReminderPreferences, type ReminderState } from './rules';
+import { chosenLevel, level, occurrenceChoiceKey, type ReminderPreferences, type ReminderState } from './rules';
 
 const groups = ['weekly', 'monthly', 'yearly', 'weather'] as const;
 
@@ -42,8 +42,8 @@ export function pushEstimate(state: ReminderState, year: number): PushEstimate {
     return sum + item.occurrences.reduce((count, definition) => count + annualPushes(definition), 0);
   }, 0);
   const weather = state.catalog.some((item) => item.group === 'weather' && pushes(item.id));
-  const daily = state.catalog.reduce((sum, item) =>
-    item.group === 'daily' && pushes(item.id) ? sum + item.occurrences.filter(({ push }) => push).length : sum, 0);
+  const daily = state.catalog.reduce((sum, item) => item.group !== 'daily' ? sum
+    : sum + item.occurrences.filter(({ key, push }) => push && chosenLevel(item, state.preferences, key ?? '') === 'push').length, 0);
   return { daily, weekly, monthly, yearly, weather, none: !daily && !weekly && !monthly && !yearly && !weather };
 }
 
@@ -65,7 +65,13 @@ export function applyPreset(state: ReminderState, preset: Preset): ReminderPrefe
   const choice: Record<string, ReminderLevel> = {};
   for (const entry of state.catalog) {
     const kept = state.preferences.choice?.[entry.id];
-    if (entry.group === 'daily' && kept) choice[entry.id] = kept;
+    if (entry.group === 'daily') {
+      if (kept) choice[entry.id] = kept;
+      for (const { key } of entry.occurrences) {
+        const own = state.preferences.choice?.[occurrenceChoiceKey(entry.id, key ?? '')];
+        if (own) choice[occurrenceChoiceKey(entry.id, key ?? '')] = own;
+      }
+    }
     else if (preset === 'inapp' && followsPresets(entry) && (entry.default ?? entry.tier) === 'push') choice[entry.id] = 'inapp';
   }
   return {

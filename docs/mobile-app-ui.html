@@ -417,7 +417,10 @@ button{font:inherit;color:inherit}
 .prayers .t{min-height:48px;display:flex;align-items:center;gap:8px;font:650 17px/1.25 var(--serif);cursor:pointer}
 .prayers .t .ms{font-size:18px;color:var(--ink-3)}
 .prayers .s{font:400 13.5px/1.35 var(--sans);color:var(--ink-2)}
-.prayers .seg{margin-top:10px}
+.prayers .seg{margin-top:8px}
+.prayers .prow{padding:10px 0;border-top:1px solid var(--hair)}
+.prayers .prow:first-of-type{border-top:0}
+.prayers .pn{font:500 15.5px/1.3 var(--sans)}
 
 /* about */
 .about-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 0 22px;border-bottom:1px solid var(--gold-line)}
@@ -1043,8 +1046,14 @@ function effHijri() { const D = dayInfo(S.date); const after = nowMs() >= D.t.ma
 const fastingAllowed = h => !(h.hm === 9) && !(h.hm === 10 && h.hd === 1) && !(h.hm === 12 && h.hd >= 10 && h.hd <= 13);
 const hijriLabel = h => `${h.hd} ${HM[h.hm]}`;
 
+/* each prayer can have its own choice, saved as prayers.fajr and so on, falling back to the prayer reminder's choice */
+const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Ẓuhr'], ['asr', 'ʿAṣr'], ['maghrib', 'Maghrib'], ['isha', 'ʿIshāʾ']];
+const RANK = {off: 0, inapp: 1, push: 2};
+const prayerLevel = k => S.choice['prayers.' + k] || S.choice.prayers || ITEMS.prayers.def;
+const occLevel = o => o.prayer ? prayerLevel(o.prayer) : level(o.item);
 function level(id) {
   const it = ITEMS[id]; if (!it) return 'off';
+  if (id === 'prayers') return PRAYERS.map(([k]) => prayerLevel(k)).reduce((a, b) => RANK[b] > RANK[a] ? b : a, 'off');
   if (id === 'makeup') return level('shaban') === 'off' && level('shawwal6') === 'off' ? 'off' : 'inapp';
   if (it.group !== 'disputed' && S.groupOn[it.group] === false) return 'off';
   let c = S.choice[id] || it.def || it.tier;
@@ -1053,7 +1062,7 @@ function level(id) {
   return c;
 }
 const paused = () => !!S.pause && (!S.pause.until || S.date <= S.pause.until);
-const pushAllowed = o => level(o.item) === 'push' && S.notif === 'granted' && S.channels[ITEMS[o.item].group] !== false && !(o.fast && paused());
+const pushAllowed = o => occLevel(o) === 'push' && S.notif === 'granted' && S.channels[ITEMS[o.item].group] !== false && !(o.fast && paused());
 /* the end of the quiet hours an instant falls in, or null outside them */
 function quietEnd(ms) {
   const {iso, min} = civil(ms), a = toMin(S.quiet.start), b = toMin(S.quiet.end);
@@ -1131,7 +1140,7 @@ function occsForDay(iso) {
      user chose (ishaEnd): the middle of the night (halfway from Maghrib to Fajr) or Fajr.
      A second push, "again", comes 15 minutes before the end if the prayer isn't done. */
   for (const [k, title, end, endAnchor] of [['fajr', 'Fajr', t.sunrise, 'sunrise'], ['dhuhr', 'Ẓuhr', t.asr, 'ʿAṣr'], ['asr', 'ʿAṣr', t.maghrib, 'Maghrib'], ['maghrib', 'Maghrib', t.isha, 'ʿIshāʾ'], ['isha', 'ʿIshāʾ', ishaEnd(iso), null]]) {
-    add({item: 'prayers', title, start: t[k], end, push: t[k], again: end - 15 * MIN, startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
+    add({item: 'prayers', prayer: k, title, start: t[k], end, push: t[k], again: end - 15 * MIN, startAnchor: 'time', endAnchor, check: 'done', key: `prayers.${k}:${iso}`, noComing: true, noUpcoming: true});
   }
   return (C.occ[iso] = out);
 }
@@ -1145,7 +1154,7 @@ function monthFasts(hy, hm) { let n = 0; for (const d in S.fastLog) { if (!S.fas
 
 function visibleOcc(o) {
   if (o.kind === 'marker') return false;
-  if (level(o.item) === 'off') return false;
+  if (occLevel(o) === 'off') return false;
   if (o.fast && paused()) return false;
   if (o.tracker === 'shawwal' && shawwalCount(dayInfo(o.date).h.hy) >= 6 && !S.fastLog[o.date]) return false;
   return true;
@@ -1221,7 +1230,7 @@ function pushEstimate() {
   const mo = P('whiteDays') ? 1 : 0;
   let yr = 0; for (const id of itemsIn('yearly')) if (P(id)) yr += ITEMS[id].pushes || 1;
   const weather = ['rain', 'heavyRain', 'wind', 'eclipse'].some(P);
-  const daily = P('prayers') ? 5 : 0;
+  const daily = PRAYERS.filter(([k]) => prayerLevel(k) === 'push').length;
   return {daily, wk, mo, yr, weather, none: !daily && !wk && !mo && !yr && !weather};
 }
 /* prayer times have their own setup question, so the presets leave them as they are */
@@ -1236,7 +1245,7 @@ function presetOf() {
   return 'custom';
 }
 function applyPreset(p) {
-  S.choice = S.choice.prayers ? {prayers: S.choice.prayers} : {}; S.groupOn = {weekly: true, monthly: true, yearly: true, weather: true};
+  S.choice = Object.fromEntries(Object.entries(S.choice).filter(([id]) => id === 'prayers' || id.startsWith('prayers.'))); S.groupOn = {weekly: true, monthly: true, yearly: true, weather: true};
   if (p === 'inapp') for (const id in ITEMS) if (followsPresets(id) && (ITEMS[id].def || ITEMS[id].tier) === 'push') S.choice[id] = 'inapp';
 }
 function estimateText(e = pushEstimate()) {
@@ -1343,7 +1352,7 @@ function trackerHTML(o) {
   return '';
 }
 function cardHTML(o, now) {
-  const it = ITEMS[o.item], lv = level(o.pushItem || o.item), done = isDone(o);
+  const it = ITEMS[o.item], lv = o.prayer ? prayerLevel(o.prayer) : level(o.pushItem || o.item), done = isDone(o);
   const meta = activeMeta(o, now);
   const preFajr = o.fast && now < dayInfo(o.date).t.fajr;
   if (o.tracker === 'makeup') return makeupCard(o);
@@ -1501,7 +1510,9 @@ function renderDetail(r) {
   const dua = it.dua ? sec('Duʿāʾ') + `<div class="dua"><div class="ar" lang="ar">${it.dua.ar}</div><div class="tr">${esc(it.dua.tr)}</div><div class="en">${esc(it.dua.en)}</div><div class="acts"><button class="btn outlined sm" data-act="copy" data-v="${esc(it.dua.ar + '\n' + it.dua.tr + '\n' + it.dua.en)}">${I('content_copy')}Copy</button></div></div>` : '';
   const what = it.what.map(p => `<p class="body">${fmt(p)}</p>`).join('');
   const sources = !it.sources.length && !it.notes ? '' : sec('Sources') + (it.notes || []).map(n => `<p class="note">${fmt(n)}</p>`).join('') + `<div class="srcs" style="margin-top:${it.notes ? 10 : 0}px">${it.sources.map(evidenceRow).join('')}</div>`;
+  const mixed = r.item === 'prayers' && new Set(PRAYERS.map(([k]) => prayerLevel(k))).size > 1;
   const reminder = it.hidden ? '' : sec('Your reminder') + seg(reminderOpts(r.item), lv, 'choice', `data-item="${r.item}"`) + `<p class="cap">${
+    mixed ? 'Each prayer has its own choice, set on the Reminders screen. Choosing here sets all five.' :
     lv === 'off' ? (it.group !== 'disputed' && S.groupOn[it.group] === false ? `The ${GROUP_LABEL[it.group]} group is off in Settings.` : 'Off. No card and no notification.') :
     lv === 'inapp' ? (it.tier === 'push' ? 'Shows on Today during its window, with no notification.' : 'Shows on Today during its window. This one has no push time.') :
     esc(it.pushNote || 'A notification at its push time, and a card on Today.')}${r.item === 'hairNails' && S.udhiyah !== 'yes' ? ' Turns on only if you answer Yes to the uḍḥiyah question.' : ''}</p>`;
@@ -1596,8 +1607,8 @@ function renderReminders() {
       ${p === 'custom' ? `<div class="custom"><span class="cap" style="margin:0">Custom choices</span><button class="btn text" data-act="preset" data-v="recommended">${I('restart_alt')}Reset</button></div>` : ''}
     </div>
     <section class="prayers"><div class="t" data-act="open" data-item="prayers" role="button" tabindex="0">Prayer times${I('chevron_right')}</div>
-      <div class="s" aria-live="polite">${{push: 'A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
-      ${seg(reminderOpts('prayers'), lp, 'choice', 'data-item="prayers"')}</section>
+      <div class="s" aria-live="polite">${new Set(PRAYERS.map(([k]) => prayerLevel(k))).size > 1 ? 'Each prayer has its own choice below. Push sends a push as it begins, and another before it ends if it isn’t done.' : {push: 'A push and a card on Today as each of the five prayers begins, and a push before it ends if it isn’t done', inapp: 'A card on Today as each prayer begins, with no push', off: 'No prayer-time reminders'}[lp]}</div>
+      ${PRAYERS.map(([k, name]) => `<div class="prow"><div class="pn">${name}</div>${seg(reminderOpts('prayers'), prayerLevel(k), 'pchoice', `data-k="${k}"`)}</div>`).join('')}</section>
     <div class="pause"><div class="top"><div class="tx"><div class="t">Pause fasting reminders</div><div class="s">${pauseOn ? (S.pause.until ? 'Paused until ' + fmtLong(S.pause.until) : 'Paused until you turn it off') : 'For illness, travel or any reason. No questions.'}</div></div>${sw(pauseOn, 'pausesw')}</div>
       ${pauseOn ? `<div class="chips">${[[3, '3 days'], [7, '7 days'], [14, '14 days'], [0, 'Until I turn it off']].map(([d, l]) => { const on = d ? S.pause.days === d : !S.pause.until; return `<button class="chip ${on ? 'on' : ''}" data-act="pausefor" data-v="${d}">${on ? I('check') : ''}${l}</button>`; }).join('')}</div>` : ''}</div>
     ${groups}
@@ -2058,6 +2069,12 @@ document.addEventListener('click', e => {
       const id = el.dataset.item; const it = ITEMS[id];
       if (it.group !== 'disputed' && S.groupOn[it.group] === false) S.groupOn[it.group] = true;
       if (v === (it.def || it.tier)) delete S.choice[id]; else S.choice[id] = v;
+      if (id === 'prayers') for (const [k] of PRAYERS) delete S.choice['prayers.' + k];
+      render(); break;
+    }
+    case 'pchoice': {
+      const k = el.dataset.k; delete S.choice['prayers.' + k];
+      if (prayerLevel(k) !== v) S.choice['prayers.' + k] = v;
       render(); break;
     }
     case 'group': S.groupOn[v] = !S.groupOn[v]; render(); break;

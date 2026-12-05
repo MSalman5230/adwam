@@ -8,7 +8,7 @@ import { activeMeta, comingLabel, fmtDur, nextSentence, relDay } from './labels'
 import { msg, type MessageKey, type Msg } from './message';
 import { countMonthFasts, type Occurrence } from './occurrences';
 import {
-  isDone, level, occurrenceEnabled, paused, pushAllowed, reminderOccurrences, visible,
+  isDone, level, mixedLevels, occurrenceEnabled, paused, pushAllowed, pushLevel, reminderOccurrences, visible,
   type ReminderState,
 } from './rules';
 
@@ -170,7 +170,7 @@ function futurePush(occurrence: Occurrence, now: number, state: ReminderState): 
 }
 
 function reminderBell(occurrence: Occurrence, state: ReminderState): boolean {
-  return level(state, occurrence.push?.item ?? occurrence.entry.id, occurrence.hijri.year) === 'push';
+  return pushLevel(occurrence, state) === 'push';
 }
 
 function collect(date: CivilDate, from: number, to: number, state: ReminderState): Occurrence[] {
@@ -262,9 +262,8 @@ export function upcomingRows(now: number, state: ReminderState, filter: Upcoming
       if (!noFasting && !occurrenceEnabled(occurrence, state)) continue;
       if (filter === 'fasts' && !fast && !noFasting) continue;
       const isPaused = fast && paused(state.preferences.pause, iso);
-      const pushItem = occurrence.push?.item ?? occurrence.entry.id;
       if (filter === 'push' && (isPaused || (noFasting && definition.card === false) ||
-          level(state, pushItem, current.hijri.year) !== 'push')) continue;
+          pushLevel(occurrence, state) !== 'push')) continue;
       const key = isPaused ? `${seriesKey(occurrence)}:paused` : seriesKey(occurrence);
       const previous = groups.get(key);
       const bell = !isPaused && futurePush(occurrence, now, state);
@@ -293,6 +292,7 @@ function findOccurrence(request: DetailRequest, candidates: readonly Occurrence[
 }
 
 function reminderCaption(entry: GroupedSunnah, state: ReminderState, year: number) {
+  if (mixedLevels(entry, state.preferences)) return msg('detail.reminder.mixed');
   const selected = level(state, entry.id, year);
   const groupOff = entry.group !== 'disputed' && state.preferences.groupOn?.[entry.group] === false;
   if (selected === 'off') return groupOff ? msg('detail.reminder.groupOff', { group: entry.group }) : msg('detail.reminder.off');

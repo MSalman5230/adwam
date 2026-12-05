@@ -36,9 +36,39 @@ export type ReminderState = Readonly<{
   events?: readonly OccurrenceEvent[];
 }>;
 
-export function chosenLevel(entry: GroupedSunnah, preferences: ReminderPreferences): ReminderLevel {
-  const choice = preferences.choice?.[entry.id] ?? entry.default ?? entry.tier;
+/**
+ * The choice key for one occurrence of a reminder with a choice per occurrence, such as `prayers.fajr`.
+ * Only the prayer-time reminders have one; their choices are saved under these keys, so they can't change.
+ */
+export function occurrenceChoiceKey(entryId: string, occurrenceKey: string): string {
+  return `${entryId}.${occurrenceKey}`;
+}
+
+const levelRank: Record<ReminderLevel, number> = { off: 0, inapp: 1, push: 2 };
+
+/**
+ * The user's choice for a reminder, or its default. A prayer-time reminder can also have a choice for each
+ * occurrence, such as Fajr, which falls back to the reminder's own choice. Without `occurrenceKey`, such a
+ * reminder's level is the highest of its occurrences', so it pushes if any prayer does.
+ */
+export function chosenLevel(entry: GroupedSunnah, preferences: ReminderPreferences, occurrenceKey?: string): ReminderLevel {
+  const base = preferences.choice?.[entry.id] ?? entry.default ?? entry.tier;
+  let choice = base;
+  if (entry.group === 'daily') {
+    const own = (key: string) => preferences.choice?.[occurrenceChoiceKey(entry.id, key)] ?? base;
+    choice = occurrenceKey !== undefined ? own(occurrenceKey)
+      : entry.occurrences.reduce<ReminderLevel>((best, { key }) => {
+        const next = own(key ?? '');
+        return levelRank[next] > levelRank[best] ? next : best;
+      }, 'off');
+  }
   return choice === 'push' && entry.tier !== 'push' ? 'inapp' : choice;
+}
+
+/** Whether a prayer-time reminder's occurrences have different levels. */
+export function mixedLevels(entry: GroupedSunnah, preferences: ReminderPreferences): boolean {
+  if (entry.group !== 'daily') return false;
+  return new Set(entry.occurrences.map(({ key }) => chosenLevel(entry, preferences, key ?? ''))).size > 1;
 }
 
 function yearlyLevel(entry: GroupedSunnah | undefined, preferences: ReminderPreferences, year: number): ReminderLevel {
@@ -71,12 +101,25 @@ function requiresUdhiyah(occurrence: Occurrence, preferences: ReminderPreference
   return occurrence.rules.includes('requires-udhiyah') && preferences.udhiyah?.[occurrence.hijri.year] !== 'yes';
 }
 
+/** The level of one occurrence: a prayer can have its own, and everything else follows its reminder. */
+export function occurrenceLevel(occurrence: Occurrence, state: ReminderState): ReminderLevel {
+  const { entry, definition } = occurrence;
+  if (entry.group !== 'daily') return level(state, entry.id, occurrence.hijri.year);
+  return chosenLevel(entry, state.preferences, definition.key ?? '');
+}
+
+/** The level that decides whether an occurrence pushes: its own, unless it borrows another reminder's push. */
+export function pushLevel(occurrence: Occurrence, state: ReminderState): ReminderLevel {
+  const item = occurrence.push?.item ?? occurrence.entry.id;
+  return item === occurrence.entry.id ? occurrenceLevel(occurrence, state) : level(state, item, occurrence.hijri.year);
+}
+
 export function pushAllowed(occurrence: Occurrence, state: ReminderState, date = occurrence.date): boolean {
   const { push } = occurrence;
   const { preferences } = state;
   return Boolean(push && preferences.notifications === 'granted' &&
     preferences.channels?.[push.group] !== false &&
-    level(state, push.item, occurrence.hijri.year) === 'push' &&
+    pushLevel(occurrence, state) === 'push' &&
     !requiresUdhiyah(occurrence, preferences) &&
     !(fastingOccurrence(occurrence) && paused(preferences.pause, date)));
 }
@@ -87,7 +130,7 @@ export function visible(occurrence: Occurrence, state: ReminderState, date = occ
 }
 
 export function occurrenceEnabled(occurrence: Occurrence, state: ReminderState): boolean {
-  return level(state, occurrence.entry.id, occurrence.hijri.year) !== 'off' &&
+  return occurrenceLevel(occurrence, state) !== 'off' &&
     !requiresUdhiyah(occurrence, state.preferences);
 }
 
