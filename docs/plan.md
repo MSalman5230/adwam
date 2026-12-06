@@ -189,7 +189,8 @@ A PR is done when:
 
 Phones keep users' data under these, so snapshot tests guard them, and changing one needs a migration:
 
-- **Sunnah IDs,** lowercase with hyphens, such as `friday-prep`. The built-in prayer-time reminder uses `prayers`, with the occurrence keys `fajr`, `dhuhr`, `asr`, `maghrib` and `isha`.
+- **Sunnah IDs,** lowercase with hyphens, such as `friday-prep`. The built-in prayer-time reminder uses `prayers`, with the occurrence keys `fajr`, `dhuhr`, `asr`, `maghrib` and `isha`. The night reminder uses `qiyam`.
+- **Reminder choices** are saved under Sunnah IDs. A prayer's own choice uses `prayers.<occurrence key>`, such as `prayers.fajr`, and falls back to the choice saved under `prayers`.
 - **Tick keys:** `<sunnah id>[.<occurrence key>]:<scope>`. The scope is the ISO date for a daily tick, a Hijri year and month such as `1448-6` for a tick once per Hijri month, or a Hijri year such as `1448` for a tick once per year. Fasts are logged by ISO date instead.
 - **Notification IDs:** `<tick key>|<push key>`, with `|later` added for a Later copy. A push with no key uses `main`. The prayer-time reminder's second push, before each prayer's time ends, uses `ending`.
 - **Android channel IDs:** `weekly`, `monthly`, `yearly`, `weather`, `daily`, `corrections` and `corrections-silent`. `daily` is the Prayer times channel. Their names can change; their IDs can't.
@@ -223,7 +224,9 @@ The prototype is the design reference, but the app keeps these settled choices w
 | Report a problem | GitHub issue form only, until the owner sets up an email address. |
 | Delete my data | In a Privacy sheet in Settings, with a confirmation. |
 | Times | Follow the phone's 12- or 24-hour setting, with "1:30 pm" style for 12-hour. |
-| Prayer-time reminders | Optional Push, In-app or Off, asked in setup and Off until chosen. A card for each prayer with a Done tick, a push as it begins, and another 15 minutes before its time ends if it isn't done. Each time runs to the next prayer, to sunrise for Fajr, and to the middle of the night for ʿIshāʾ (adhan's `middleOfTheNight`). Prayer pushes stay until Done or the time ends, and on Android one swiped away comes back, on its usual channel. They follow the prayer settings and may notify in quiet hours unless held. Approved by the owner on 30 November 2026. |
+| Prayer-time reminders | Optional Push, In-app or Off for each prayer, asked once in setup and Off until chosen. A card for each prayer with a Done tick, a push as it begins, and another 15 minutes before its time ends if it isn't done. Each time runs to the next prayer, to sunrise for Fajr, and for ʿIshāʾ to the middle of the night (adhan's `middleOfTheNight`) or Fajr, as the user chooses in Settings. Prayer pushes stay until Done or the time ends, and on Android one swiped away comes back, on its usual channel. They follow the prayer settings and may notify in quiet hours unless held. Approved by the owner on 30 November 2026. |
+| Prayer time settings | The Prayer times sheet has three sections that open one at a time: calculation method, ʿAṣr, and where ʿIshāʾ ends (middle of the night by default, or Fajr). No manual adjustments to the calculated times; the owner removed them on 6 December 2026. The Prayer times detail screen gives the evidence for both ʿIshāʾ ends: Muslim 612a and Bukhārī 572 for the middle of the night, Nasāʾī 616 and Muslim 638c for Fajr. Approved by the owner on 6 December 2026. |
+| Qiyām al-Layl | A reminder with the prayer times, In-app until chosen: a card from the start of the last third of the night until Fajr, and with Push, a push as it begins on the Prayer times channel, which can come in quiet hours and stays until Done or Fajr. Evidence: Bukhārī 1145, Tirmidhī 3579 and Muslim 1163a. Approved by the owner on 6 December 2026. |
 | Qurʾan translation | Quran.com's default English, Dr. Mustafa Khattab's The Clear Quran. |
 
 ## CI workflows

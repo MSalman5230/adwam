@@ -13,12 +13,14 @@ name: Settings sheets, appearance, Sunnah sources and report
     direction: DOWN
 
 - openLink: 'adwam://settings?sheet=prayer'
-- assertVisible: Calculation method
+- tapOn: Calculation method
 - tapOn: Islamic Society of North America
-- scrollUntilVisible:
-    element: 'Ḥanafī'
-    direction: DOWN
+- tapOn: Calculation method
+- tapOn: 'ʿAṣr time'
 - tapOn: 'Ḥanafī'
+- assertVisible: 'Ḥanafī: when shadows .*'
+- tapOn: 'ʿIshāʾ ends'
+- assertVisible: Middle of the night
 - pressKey: Back
 
 - openLink: 'adwam://settings?sheet=jumuah'

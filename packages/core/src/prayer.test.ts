@@ -31,6 +31,15 @@ describe('prayer times', () => {
     expect(hanafi.asr).toBeGreaterThan(standard.asr);
   });
 
+  it('ends ʿIshāʾ at the middle of the night unless the user chooses Fajr', () => {
+    const iso = '2026-12-14';
+    const middle = prayerTimes(iso, london, settings.prayer);
+    expect(middle.ishaEnd).toBe(middle.midnight);
+    expect(prayerTimes(iso, london, { ...settings.prayer, ishaEnd: 'middle' }).ishaEnd).toBe(middle.midnight);
+    const fajr = { ...settings.prayer, ishaEnd: 'fajr' } as const;
+    expect(prayerTimes(iso, london, fajr).ishaEnd).toBe(prayerTimes(isoAdd(iso, 1), london, fajr).fajr);
+  });
+
   it.each<Place>([
     {
       latitude: 59.9139,

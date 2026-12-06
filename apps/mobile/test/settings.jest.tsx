@@ -16,7 +16,10 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ sheet: mockSheet }),
   useRouter: () => ({ push: mockPush, setParams: mockSetParams }),
 }));
-jest.mock('@adwam/content/catalog', () => ({ sunnahs: [] }), { virtual: true });
+jest.mock('@adwam/content/catalog', () => ({
+  sunnahs: [],
+  builtIn: [{ id: 'prayers', status: 'review', notes: ['Scholars differ.'], evidence: ['muslim-612a'] }],
+}), { virtual: true });
 
 const zeroInsets = {
   frame: { x: 0, y: 0, width: 412, height: 915 },
@@ -54,6 +57,28 @@ it('pauses fasting reminders across the selected dates and resumes them', async 
   expect(settingsStore.getState().value.reminders.pause).toEqual({ until: '2026-12-24', days: 7 });
   await fireEvent.press(screen.getByRole('button', { name: t('sheet.pause.resume') }));
   expect(settingsStore.getState().value.reminders.pause).toBeNull();
+});
+
+it('opens one prayer-time section at a time, and saves where ʿIshāʾ ends', async () => {
+  mockSheet = 'prayer';
+  settingsStore.getState().update((settings) => ({ ...settings, location: {
+    source: 'city', name: 'London', countryCode: 'GB', latitude: 51.5, longitude: -0.12, timeZone: 'Europe/London',
+  } }));
+  await setFixedClock(Date.UTC(2026, 11, 14, 11, 30));
+  await render(<SafeAreaProvider initialMetrics={zeroInsets}><ThemeProvider><SettingsScreen /></ThemeProvider></SafeAreaProvider>);
+
+  expect(screen.queryByText(t('sheet.prayer.methods.isna'))).toBeNull();
+  await fireEvent.press(screen.getByText(t('sheet.prayer.method')));
+  await fireEvent.press(screen.getByText(t('sheet.prayer.methods.isna')));
+  expect(settingsStore.getState().value.prayer.method).toBe('isna');
+
+  await fireEvent.press(screen.getByText(t('sheet.prayer.ishaEnd')));
+  expect(screen.queryByText(t('sheet.prayer.methods.mwl'))).toBeNull();
+  await fireEvent.press(screen.getByText(t('sheet.prayer.ishaFajr')));
+  expect(settingsStore.getState().value.prayer.ishaEnd).toBe('fajr');
+  await fireEvent.press(screen.getByRole('button', { name: t('sheet.prayer.evidence') }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/item/[id]', params: { id: 'prayers' } });
+  expect(screen.getByText(new RegExp(` · ${t('settings.prayerIshaFajr')}$`))).toBeOnTheScreen();
 });
 
 it('lets the user toggle crash reports by tapping the row label', async () => {

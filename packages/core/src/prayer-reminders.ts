@@ -27,25 +27,29 @@ export type PrayerReminderCopy = Readonly<{
 
 /**
  * Each prayer's card stays on Today until the next prayer time, until sunrise for Fajr, and
- * until the middle of the night for ʿIshāʾ. Far north in summer, ʿIshāʾ can begin after the
- * middle of the night; its card then lasts until Fajr. ʿIshāʾ's card shows its end as a time,
- * since that end moves.
+ * for ʿIshāʾ until the end the user chose: the middle of the night by default, or Fajr. Far
+ * north in summer, ʿIshāʾ can begin after the middle of the night; its card then lasts until
+ * Fajr. ʿIshāʾ's card shows its end as a time, since that end moves.
  */
 const ends = {
   fajr: { at: { prayer: 'sunrise' }, anchor: 'sunrise' },
   dhuhr: { at: { prayer: 'asr' }, anchor: 'asr' },
   asr: { at: { prayer: 'maghrib' }, anchor: 'maghrib' },
   maghrib: { at: { prayer: 'isha' }, anchor: 'isha' },
-  isha: { at: { prayer: 'midnight' }, fallbackTo: { prayer: 'fajr', day: 1 } },
+  isha: { at: { prayer: 'ishaEnd' }, fallbackTo: { prayer: 'fajr', day: 1 } },
 } as const satisfies Record<ReminderPrayer, { at: TimePoint; fallbackTo?: TimePoint; anchor?: OccurrenceDefinition['endAnchor'] }>;
 
 /**
  * The prayer-time reminder: a card on Today from each prayer time, with a Done tick, a push
  * as it begins, and another 15 minutes before its time ends if it isn't done. Its times follow
  * the place and prayer settings, so changing the calculation method moves every card and push
- * with it. It is off until the user chooses a level, in setup or in Reminders.
+ * with it. It is off until the user chooses a level, in setup or in Reminders. Its notes and
+ * evidence, on when ʿIshāʾ ends, come from the content's `built-in.yaml`.
  */
-export function prayerReminder(copy: PrayerReminderCopy): GroupedSunnah {
+export function prayerReminder(
+  copy: PrayerReminderCopy,
+  sources: Readonly<{ notes?: readonly string[]; evidence?: readonly string[] }> = {},
+): GroupedSunnah {
   return {
     id: prayerReminderId,
     group: 'daily',
@@ -57,7 +61,8 @@ export function prayerReminder(copy: PrayerReminderCopy): GroupedSunnah {
     what: [...copy.what],
     when: copy.when,
     pushNote: copy.pushNote,
-    evidence: [],
+    ...(sources.notes?.length && { notes: [...sources.notes] }),
+    evidence: [...(sources.evidence ?? [])],
     duas: [],
     occurrences: reminderPrayers.map((prayer): OccurrenceDefinition => {
       const end: { at: TimePoint; fallbackTo?: TimePoint; anchor?: OccurrenceDefinition['endAnchor'] } = ends[prayer];

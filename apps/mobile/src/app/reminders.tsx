@@ -1,5 +1,8 @@
 import type { GroupedSunnah } from '@adwam/content/schema';
-import { applyPreset, civil, effectiveHijri, level, presetOf, pushEstimate, type Preset, type ReminderLevel } from '@adwam/core';
+import {
+  applyPreset, chosenLevel, civil, effectiveHijri, level, presetOf, pushEstimate, reminderPrayers,
+  type Preset, type ReminderLevel, type ReminderPrayer,
+} from '@adwam/core';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +17,7 @@ import { track } from '../services/usage-statistics';
 import { activePauseDuration, pauseFor } from '../settings/fasting-pause';
 import { UdhiyahSheet } from '../settings/preference-sheets';
 import { prayerEntry, reminderCatalog } from '../state/reminder-catalog';
-import { setReminderChoice } from '../state/reminder-choices';
+import { setOccurrenceChoice, setReminderChoice } from '../state/reminder-choices';
 import type { Settings } from '../state/schema';
 import { selectReminderState } from '../state/selectors';
 import { useClock, useReminderStores } from '../state/useClock';
@@ -55,6 +58,13 @@ export default function RemindersScreen() {
       track({ event: 'reminder_level_changed', properties: { item: entry.id, level: choice } });
     }
   };
+  const choosePrayerLevel = (prayer: ReminderPrayer, choice: ReminderLevel) => {
+    update((value) => setOccurrenceChoice(value, prayerEntry, prayer, choice));
+    if (chosenLevel(prayerEntry, state.preferences, prayer) !== choice) {
+      track({ event: 'reminder_level_changed', properties: { item: prayerEntry.id, level: choice } });
+    }
+  };
+  const nightEntry = state.catalog.find((entry) => entry.group === 'daily' && entry.id !== prayerEntry.id && !entry.hidden);
   const openEntry = (entry: GroupedSunnah) => router.push({ pathname: '/item/[id]', params: { id: entry.id } });
   const setPause = (next: Settings['reminders']['pause']) => update((value) => ({
     ...value, reminders: { ...value.reminders, pause: next },
@@ -81,8 +91,10 @@ export default function RemindersScreen() {
         }} />
       </View>}>
       <PresetCard estimate={pushEstimate(state, year)} preset={currentPreset} onChange={choosePreset} />
-      <PrayerTimesCard choice={level(state, prayerEntry.id, year)} onChoice={(choice) => chooseLevel(prayerEntry, choice)}
-        onOpen={() => openEntry(prayerEntry)} />
+      <PrayerTimesCard choices={Object.fromEntries(reminderPrayers.map((prayer) => [prayer, chosenLevel(prayerEntry, state.preferences, prayer)])) as
+        Record<ReminderPrayer, ReminderLevel>} onChoice={choosePrayerLevel} onOpen={() => openEntry(prayerEntry)}
+        night={nightEntry && { entry: nightEntry, choice: level(state, nightEntry.id, year), onChoice: (choice) => chooseLevel(nightEntry, choice),
+          onOpen: () => openEntry(nightEntry) }} />
       <FastingPauseCard duration={duration} until={pause?.until} onToggle={togglePause} onDuration={(days) => {
         setUndoPause(undefined);
         setPause(pauseFor(today, days));

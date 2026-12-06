@@ -32,6 +32,7 @@ const prayer = z.object({
     z.object({ mode: z.literal('dhuhr') }),
     z.object({ mode: z.literal('fixed'), minutes: minute }),
   ]),
+  ishaEnd: z.enum(['middle', 'fajr']).default('middle'),
 });
 
 const reminderPreferences = z.object({
@@ -59,7 +60,7 @@ export const settingsSchema = z.object({
   setupDone: z.boolean().default(false),
   appearance: z.enum(['system', 'light', 'dark']).default('system'),
   location: locationSchema.nullable().default(null),
-  prayer: prayer.default({ method: 'mwl', asr: 'standard', jumuah: { mode: 'dhuhr' } }),
+  prayer: prayer.default({ method: 'mwl', asr: 'standard', jumuah: { mode: 'dhuhr' }, ishaEnd: 'middle' }),
   hijri: z.object({
     method: z.enum(['umalqura', 'civil']).default('umalqura'),
     shift: z.union([z.literal(-1), z.literal(0), z.literal(1)]).default(0),

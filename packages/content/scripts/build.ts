@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import {
+  builtInSchema,
   collectionsSchema,
   duaSchema,
   hadithSchema,
@@ -21,15 +22,14 @@ export function selectContent(
   data: RepositoryContent,
   includeReview: boolean,
 ): Content {
-  const sunnahs = data.sunnahs.filter(
-    (item) =>
-      item.status === 'published' ||
-      (includeReview && item.status === 'review'),
-  );
+  const shipped = (item: { status: string }) =>
+    item.status === 'published' || (includeReview && item.status === 'review');
+  const sunnahs = data.sunnahs.filter(shipped);
+  const builtIn = (data.builtIn ?? []).filter(shipped);
   const duaIds = new Set(sunnahs.flatMap((item) => item.duas));
   const duas = data.duas.filter((item) => duaIds.has(item.id));
   const evidenceIds = new Set(
-    [...sunnahs, ...duas].flatMap((item) => item.evidence),
+    [...sunnahs, ...duas, ...builtIn].flatMap((item) => item.evidence),
   );
   return {
     version: data.version,
@@ -41,6 +41,7 @@ export function selectContent(
       other: data.evidence.other.filter(({ id }) => evidenceIds.has(id)),
     },
     collections: data.collections,
+    builtIn,
   };
 }
 
@@ -52,6 +53,7 @@ const schema = z.strictObject({
   quran: z.array(quranSchema),
   other: z.array(otherSourceSchema),
   collections: collectionsSchema,
+  builtIn: z.array(builtInSchema),
 });
 
 if (import.meta.main) {

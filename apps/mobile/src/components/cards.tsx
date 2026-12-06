@@ -103,6 +103,25 @@ export function OptionRow(props: RadioProps) {
   return <RadioChoice {...props} framed={false} />;
 }
 
+/** A section that opens to show its controls. Its header shows the current choice. */
+export function Expandable({ title, subtitle, open, onToggle, children, testID }: {
+  title: string; subtitle: string; open: boolean; onToggle: () => void; children: ReactNode; testID?: string;
+}) {
+  const { palette } = useTheme();
+  return (
+    <View style={[styles.expandable, { backgroundColor: palette.surface, borderColor: palette.hair }]}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={styles.expandableHeader}>
+        <View style={styles.grow}>
+          <Prose style={typography.cardTitle}>{title}</Prose>
+          <Prose style={[typography.caption, styles.rowSubtitle, { color: palette.ink2 }]}>{subtitle}</Prose>
+        </View>
+        <View style={open && styles.flipped}><Icon name="expand_more" size={22} color={palette.ink3} /></View>
+      </Pressable>
+      {open && <View style={[styles.expandableBody, { borderColor: palette.hair }]}>{children}</View>}
+    </View>
+  );
+}
+
 export function Notice({ title, body, icon, actions = [] }: {
   title: string; body: string; icon?: IconName; actions?: readonly ButtonProps[];
 }) {
@@ -141,6 +160,10 @@ const styles = StyleSheet.create({
   radioDetail: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   radioDetailText: { flexShrink: 1, lineHeight: 17 },
   grow: { flex: 1, minWidth: 0 },
+  expandable: { marginTop: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16 },
+  expandableHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 14 },
+  expandableBody: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4, paddingHorizontal: 16, paddingBottom: 14 },
+  flipped: { transform: [{ rotate: '180deg' }] },
   card: { borderWidth: 1, borderRadius: 16 },
   cardTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardMeta: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 4 },

@@ -1,0 +1,40 @@
+# Reminders that sit with the prayer times on the Reminders screen and use the Prayer times
+# channel. The prayer-time reminder itself is built in code; see built-in.yaml.
+
+- id: qiyam
+  status: published
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  tier: push
+  default: inapp
+  title: Qiyām al-Layl
+  short: Pray at night, and make duʿāʾ in its last third.
+  what:
+    - Pray voluntary prayer at night. It is the best prayer after the obligatory ones.
+    - In the last third of the night, make duʿāʾ and ask forgiveness. Our Lord descends to the
+      lowest heaven then, answering those who call on Him.
+  when: Every night, from the start of the last third of the night until Fajr.
+  pushNote: A push as the last third of the night begins. Like prayer pushes, it can come during
+    quiet hours unless you hold them.
+  notes:
+    - The last third is counted from Maghrib to the next Fajr, using your prayer times.
+  evidence: [bukhari-1145, tirmidhi-3579, muslim-1163a]
+  duas: []
+  occurrences:
+    - on:
+        weekday: [sun, mon, tue, wed, thu, fri, sat]
+      window:
+        from:
+          prayer: lastThird
+        to:
+          prayer: fajr
+          day: 1
+      startAnchor: time
+      endAnchor: fajr
+      check: done
+      coming: false
+      upcoming: false
+      push:
+        at:
+          prayer: lastThird
+        title: Time for Qiyām
+        body: The last third of the night has begun. Pray and make duʿāʾ if you can.

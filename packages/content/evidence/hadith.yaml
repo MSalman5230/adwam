@@ -1447,3 +1447,103 @@
     site: sunnah.com
     fetched: 2026-11-21
     translator: English translation via Sunnah.com
+- id: muslim-612a
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  collection: muslim
+  number: "612a"
+  url: https://sunnah.com/muslim:612a
+  from: prophet
+  narrator: "It was narrated from 'Abdullah bin 'Amr that the Prophet (ﷺ) said:"
+  grading: []
+  excerpt:
+    ar: "إِذَا صَلَّيْتُمُ الْفَجْرَ فَإِنَّهُ وَقْتٌ إِلَى أَنْ يَطْلُعَ قَرْنُ الشَّمْسِ الأَوَّلُ ثُمَّ إِذَا صَلَّيْتُمُ الظُّهْرَ فَإِنَّهُ وَقْتٌ إِلَى أَنْ يَحْضُرَ الْعَصْرُ فَإِذَا صَلَّيْتُمُ الْعَصْرَ فَإِنَّهُ وَقْتٌ إِلَى أَنْ تَصْفَرَّ الشَّمْسُ فَإِذَا صَلَّيْتُمُ الْمَغْرِبَ فَإِنَّهُ وَقْتٌ إِلَى أَنْ يَسْقُطَ الشَّفَقُ فَإِذَا صَلَّيْتُمُ الْعِشَاءَ فَإِنَّهُ وَقْتٌ إِلَى نِصْفِ اللَّيْلِ ‏\""
+    en: "\"When you pray Fajr, its time is until the first part of the sun appears. When you pray Zuhr, its time is until 'Asr comes. When you pray 'Asr, its time is until the sun turns yellow. When you pray Maghrib, its time is until the twilight has disappeared. When you pray 'Isha, its time is until half of the night has passed.\""
+    partial: false
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com
+- id: bukhari-572
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  collection: bukhari
+  number: "572"
+  url: https://sunnah.com/bukhari:572
+  from: prophet
+  narrator: "Narrated Anas:"
+  grading: []
+  excerpt:
+    ar: "صَلَّى النَّاسُ وَنَامُوا، أَمَا إِنَّكُمْ فِي صَلاَةٍ مَا انْتَظَرْتُمُوهَا ‏\""
+    en: "The Prophet (ﷺ) delayed the `Isha' prayer till midnight and then he offered the prayer and said, \"The people prayed and slept but you have been in prayer as long as you have been waiting for it (the prayer).\""
+    partial: true
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com
+- id: nasai-616
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  collection: nasai
+  number: "616"
+  url: https://sunnah.com/nasai:616
+  from: prophet
+  narrator: "It was narrated that Abu Qatadah said:"
+  grading:
+    - by: Darussalam
+      grade: Sahih
+  excerpt:
+    ar: "\"‏ لَيْسَ فِي النَّوْمِ تَفْرِيطٌ إِنَّمَا التَّفْرِيطُ فِيمَنْ لَمْ يُصَلِّ الصَّلاَةَ حَتَّى يَجِيءَ وَقْتُ الصَّلاَةِ الأُخْرَى حِينَ يَنْتَبِهُ لَهَا ‏\""
+    en: "\"The Messenger of Allah (ﷺ) said: 'There is no negligence when one sleeps, rather negligence is when one does not offer one prayer until the time of the next prayer comes and he realizes that he has missed a prayer.'\""
+    partial: false
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com
+- id: muslim-638c
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  collection: muslim
+  number: "638c"
+  url: https://sunnah.com/muslim:638c
+  from: prophet
+  narrator: "'A'isha reported:"
+  grading: []
+  excerpt:
+    ar: "إِنَّهُ لَوَقْتُهَا لَوْلاَ أَنْ أَشُقَّ عَلَى أُمَّتِي ‏\""
+    en: "The Apostle of Allah (ﷺ) one night delayed (observing the 'Isya' prayer) till a great part of the night was over and the people in the mosque had gone to sleep. He (the Holy Prophet) then came out and observed prayer and said: This is the proper time for it; were it not that I would impose a burden on my people (I would normally pray at this time)."
+    partial: true
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com
+- id: bukhari-1145
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  collection: bukhari
+  number: "1145"
+  url: https://sunnah.com/bukhari:1145
+  from: prophet
+  narrator: "Narrated Abu Huraira:"
+  grading: []
+  excerpt:
+    ar: "مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ ‏\""
+    en: "Allah's Messenger (ﷺ) (p.b.u.h) said, \"Our Lord, the Blessed, the Superior, comes every night down on the nearest Heaven to us when the last third of the night remains, saying: \"Is there anyone to invoke Me, so that I may respond to invocation? Is there anyone to ask Me, so that I may grant him his request? Is there anyone seeking My forgiveness, so that I may forgive him?\""
+    partial: false
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com
+- id: tirmidhi-3579
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  collection: tirmidhi
+  number: "3579"
+  url: https://sunnah.com/tirmidhi:3579
+  from: prophet
+  narrator: "Abu Umamah [may Allah be pleased with him] said:"
+  grading:
+    - by: Darussalam
+      grade: Sahih
+  excerpt:
+    ar: "\"‏ أَقْرَبُ مَا يَكُونُ الرَّبُّ مِنَ الْعَبْدِ فِي جَوْفِ اللَّيْلِ الآخِرِ فَإِنِ اسْتَطَعْتَ أَنْ تَكُونَ مِمَّنْ يَذْكُرُ اللَّهَ فِي تِلْكَ السَّاعَةِ فَكُنْ ‏\""
+    en: "`Amr bin `Abasah reported to me that he heard the Prophet (ﷺ) say: “The closest that the Lord is to a worshipper is during the last part of the night, so if you are able to be of those who remember Allah in that hour, then do so.”"
+    partial: false
+  textSource:
+    site: sunnah.com
+    fetched: 2026-12-06
+    translator: English translation via Sunnah.com

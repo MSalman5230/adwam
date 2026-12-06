@@ -44,15 +44,23 @@ export function prayerMethodAngles(method: PrayerMethod) {
 export type Jumuah = Readonly<
   { mode: 'dhuhr' } | { mode: 'fixed'; minutes: number }
 >;
+/** Where ʿIshāʾ's time ends: the middle of the night, or the next Fajr. */
+export type IshaEnd = 'middle' | 'fajr';
 export type PrayerSettings = Readonly<{
   method: PrayerMethod;
   asr: 'standard' | 'hanafi';
   jumuah?: Jumuah;
+  /** The middle of the night when unset. */
+  ishaEnd?: IshaEnd;
 }>;
 
-/** `midnight` is the middle of the night, halfway from Maghrib to the next Fajr. It isn't 12 am. */
+/**
+ * `midnight` is the middle of the night, halfway from Maghrib to the next Fajr. It isn't 12 am.
+ * `lastThird` is when the last third of that night begins, two thirds of the way to Fajr.
+ * `ishaEnd` is where ʿIshāʾ's time ends by the user's setting: `midnight`, or the next Fajr.
+ */
 export type PrayerAnchor =
-  'fajr' | 'sunrise' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha' | 'midnight';
+  'fajr' | 'sunrise' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha' | 'midnight' | 'lastThird' | 'ishaEnd';
 export type PrayerTimes = Readonly<Record<PrayerAnchor, number>>;
 export const dailyAnchors = [
   'fajr',
@@ -83,6 +91,7 @@ export function prayerTimes(
   parameters.highLatitudeRule = HighLatitudeRule.TwilightAngle;
   parameters.polarCircleResolution = PolarCircleResolution.AqrabBalad;
 
+  let calculatedDate = iso;
   let calculated = new AdhanPrayerTimes(
     coordinates,
     adhanDate(iso),
@@ -93,9 +102,10 @@ export function prayerTimes(
     civil(calculated.dhuhr.getTime(), place.timeZone).iso,
   );
   if (difference) {
+    calculatedDate = isoAdd(iso, difference);
     calculated = new AdhanPrayerTimes(
       coordinates,
-      adhanDate(isoAdd(iso, difference)),
+      adhanDate(calculatedDate),
       parameters,
     );
   }
@@ -105,6 +115,11 @@ export function prayerTimes(
     if (!Number.isFinite(instant))
       throw new RangeError(`Could not calculate ${name} on ${iso}`);
     return Math.round(instant / MINUTE_MS) * MINUTE_MS;
+  };
+  const { midnight, lastThird } = night(calculated);
+  const nextFajr = () => {
+    const instant = new AdhanPrayerTimes(coordinates, adhanDate(isoAdd(calculatedDate, 1)), parameters).fajr.getTime();
+    return Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
   };
 
   const dhuhr = value('dhuhr');
@@ -125,12 +140,15 @@ export function prayerTimes(
     asr: value('asr'),
     maghrib: value('maghrib'),
     isha: value('isha'),
-    midnight: middleOfTheNight(calculated),
+    midnight,
+    lastThird,
+    ishaEnd: settings.ishaEnd === 'fajr' ? nextFajr() : midnight,
   };
 }
 
-/** adhan's middle of the night, from this Maghrib to the next Fajr. NaN when adhan can't place it. */
-function middleOfTheNight(times: AdhanPrayerTimes): number {
-  const instant = new SunnahTimes(times).middleOfTheNight.getTime();
-  return Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
+/** adhan's middle and last third of the night, from this Maghrib to the next Fajr. NaN when adhan can't place them. */
+function night(times: AdhanPrayerTimes): { midnight: number; lastThird: number } {
+  const sunnah = new SunnahTimes(times);
+  const minute = (instant: number) => Number.isFinite(instant) ? Math.round(instant / MINUTE_MS) * MINUTE_MS : NaN;
+  return { midnight: minute(sunnah.middleOfTheNight.getTime()), lastThird: minute(sunnah.lastThirdOfTheNight.getTime()) };
 }

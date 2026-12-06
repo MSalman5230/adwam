@@ -1,8 +1,8 @@
-import { civil, day, effectiveHijri, MINUTE_MS, prayerMethodAngles, suggestedPrayerMethod } from '@adwam/core';
+import { civil, day, effectiveHijri, isoAdd, MINUTE_MS, prayerMethodAngles, suggestedPrayerMethod } from '@adwam/core';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ListRow, OptionRow } from '../components/cards';
+import { Expandable, ListRow, OptionRow } from '../components/cards';
 import { Button, Chip, Segmented } from '../components/controls';
 import { Sheet } from '../components/overlays';
 import { t, type MessageFormat } from '../language/messages';
@@ -79,25 +79,59 @@ export function LocationSheet({ onClose, update }: CloseProps & { update: EditSe
   );
 }
 
-export function PrayerSheet({ settings, location, now, format, update, onClose }: TimeContext) {
+type PrayerSection = 'method' | 'asr' | 'isha';
+
+/**
+ * The calculation method, the ʿAṣr rule and where ʿIshāʾ ends, as sections that open one at a time. `onEvidence`
+ * opens the Prayer times detail screen, which explains the two ends of ʿIshāʾ. It's left out when that screen has no
+ * evidence to show.
+ */
+export function PrayerSheet({ settings, location, now, format, update, onClose, onEvidence }: TimeContext & { onEvidence?: () => void }) {
+  const { palette } = useTheme();
+  const [open, setOpen] = useState<PrayerSection>();
+  const toggle = (section: PrayerSection) => setOpen(open === section ? undefined : section);
+  const { prayer } = settings;
+  const calendar = { place: location, prayer, hijri: settings.hijri };
   const today = civil(now, location.timeZone).iso;
-  const { times } = day(today, { place: location, prayer: settings.prayer, hijri: settings.hijri });
+  const { times } = day(today, calendar);
+  const nextFajr = day(isoAdd(today, 1), calendar).times.fajr;
   const suggested = suggestedPrayerMethod(location.countryCode);
+  const setPrayer = (change: Partial<Settings['prayer']>) => update((value) => ({ ...value, prayer: { ...value.prayer, ...change } }));
+  const ishaFajr = prayer.ishaEnd === 'fajr';
   return (
     <Sheet open title={t('sheet.prayer.title')} lead={t('sheet.prayer.body', {
       city: location.name, method: t(`settings.prayerMethodsShort.${suggested}`),
     })} onClose={onClose}>
-      <FieldLabel>{t('sheet.prayer.method')}</FieldLabel>
-      {prayerMethods.map((method) => {
-        const angles = prayerMethodAngles(method);
-        return <OptionRow key={method} title={t(`sheet.prayer.methods.${method}`)} selected={settings.prayer.method === method}
-          subtitle={t(angles.minutes ? 'sheet.prayer.interval' : 'sheet.prayer.angles', angles)}
-          onPress={() => update((value) => ({ ...value, prayer: { ...value.prayer, method } }))} />;
-      })}
-      <FieldLabel>{t('sheet.prayer.asr')}</FieldLabel>
-      <Segmented label={t('sheet.prayer.asr')} value={settings.prayer.asr}
-        options={[{ value: 'standard', label: t('sheet.prayer.standard') }, { value: 'hanafi', label: t('sheet.prayer.hanafi') }]}
-        onChange={(asr) => update((value) => ({ ...value, prayer: { ...value.prayer, asr } }))} />
+      <View style={styles.sections}>
+        <Expandable testID="prayer-method" title={t('sheet.prayer.method')} subtitle={t(`sheet.prayer.methods.${prayer.method}`)}
+          open={open === 'method'} onToggle={() => toggle('method')}>
+          {prayerMethods.map((method) => {
+            const angles = prayerMethodAngles(method);
+            return <OptionRow key={method} title={t(`sheet.prayer.methods.${method}`)} selected={prayer.method === method}
+              subtitle={t(angles.minutes ? 'sheet.prayer.interval' : 'sheet.prayer.angles', angles)}
+              onPress={() => setPrayer({ method })} />;
+          })}
+        </Expandable>
+        <Expandable testID="prayer-asr" title={t('sheet.prayer.asr')}
+          subtitle={t(prayer.asr === 'hanafi' ? 'sheet.prayer.asrHanafiDetail' : 'sheet.prayer.asrStandardDetail')}
+          open={open === 'asr'} onToggle={() => toggle('asr')}>
+          <View style={styles.sectionTop}>
+            <Segmented label={t('sheet.prayer.asr')} value={prayer.asr}
+              options={[{ value: 'standard', label: t('sheet.prayer.standard') }, { value: 'hanafi', label: t('sheet.prayer.hanafi') }]}
+              onChange={(asr) => setPrayer({ asr })} />
+          </View>
+        </Expandable>
+        <Expandable testID="prayer-isha" title={t('sheet.prayer.ishaEnd')}
+          subtitle={ishaFajr ? t('sheet.prayer.ishaEndFajr', { time: nextFajr }, format) : t('sheet.prayer.ishaEndMiddle', { time: times.midnight }, format)}
+          open={open === 'isha'} onToggle={() => toggle('isha')}>
+          <OptionRow title={t('sheet.prayer.ishaMiddle')} subtitle={t('sheet.prayer.ishaMiddleDetail', { time: times.midnight }, format)}
+            selected={!ishaFajr} onPress={() => setPrayer({ ishaEnd: 'middle' })} />
+          <OptionRow title={t('sheet.prayer.ishaFajr')} subtitle={t('sheet.prayer.ishaFajrDetail', { time: nextFajr }, format)}
+            selected={ishaFajr} onPress={() => setPrayer({ ishaEnd: 'fajr' })} />
+          <Prose style={[typography.caption, styles.note, { color: palette.ink2 }]}>{t('sheet.prayer.ishaNote')}</Prose>
+          {onEvidence && <Button label={t('sheet.prayer.evidence')} icon="chevron_right" iconPosition="end" variant="text" small onPress={onEvidence} />}
+        </Expandable>
+      </View>
       <Preview title={t('sheet.prayer.previewTitle', { city: location.name })}>
         {t('sheet.prayer.preview', { asr: times.asr, maghrib: times.maghrib }, format)}
       </Preview>
@@ -179,6 +213,9 @@ const styles = StyleSheet.create({
   preview: { marginTop: 16, padding: 12, borderRadius: 12, gap: 3 },
   hint: { marginTop: 12 },
   topSpace: { marginTop: 16 },
+  sections: { marginTop: 6 },
+  sectionTop: { marginTop: 10 },
+  note: { marginTop: 10, marginBottom: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   correction: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   correctionText: { flex: 1 },

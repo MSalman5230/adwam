@@ -1,0 +1,15 @@
+# Notes and evidence for the reminders that core builds in code rather than reading from a
+# section file. Each entry's status works as a Sunnah's: test builds show review entries, and a
+# release needs every entry published, with a reviewer.
+
+- id: prayers
+  status: published
+  reviewed: { by: MSalman5230, on: 2026-12-06 }
+  notes:
+    - Scholars differ on when ʿIshāʾ ends. Some hold that its time ends at the middle of the night,
+      as in Muslim 612a. Most hold that it can still be prayed until Fajr, because a prayer's time
+      lasts until the next prayer's time comes, as in Nasāʾī 616. Many of them say its preferred
+      time ends at the middle of the night.
+    - Adwam ends ʿIshāʾ at the middle of the night unless you choose Fajr in Settings, under Prayer
+      times. Either way, its card and its last push follow your choice.
+  evidence: [muslim-612a, bukhari-572, nasai-616, muslim-638c]

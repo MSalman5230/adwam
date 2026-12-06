@@ -18,19 +18,20 @@ export type {
   WeatherKind,
 } from './timing.ts';
 
-/** The section files under `sunnah/`. */
+/**
+ * The section files under `sunnah/`. `daily` holds reminders that sit with the
+ * prayer times, such as Qiyām al-Layl. The prayer-time reminder is in `daily` too,
+ * but core builds it from the user's prayer times rather than reading a file.
+ */
 export const groups = [
   'weekly',
   'monthly',
   'yearly',
   'weather',
   'disputed',
+  'daily',
 ] as const;
-/**
- * A reminder's section. `daily` holds the prayer-time reminder, which core
- * builds from the user's prayer times rather than reading from a content file.
- */
-export type ContentGroup = (typeof groups)[number] | 'daily';
+export type ContentGroup = (typeof groups)[number];
 
 const webUrl = z.url({ protocol: /^https$/ });
 const reviewed = z.strictObject({ by: wording, on: z.iso.date() });
@@ -98,6 +99,26 @@ export const sunnahSchema = z
         code: 'custom',
         path: ['tier'],
         message: 'Only Push entries can define a notification',
+      });
+    }
+  });
+
+/** The reminders core builds in code, which a content file can give notes and evidence. */
+export const builtInIds = ['prayers'] as const;
+export const builtInSchema = z
+  .strictObject({
+    id: z.enum(builtInIds),
+    status: z.enum(['review', 'published']),
+    notes: z.array(wording).optional(),
+    evidence: z.array(id),
+    reviewed: reviewed.optional(),
+  })
+  .superRefine((entry, context) => {
+    if (entry.status === 'published' && !entry.reviewed) {
+      context.addIssue({
+        code: 'custom',
+        path: ['reviewed'],
+        message: 'Published entries need a reviewer and date',
       });
     }
   });
@@ -225,6 +246,7 @@ export type OtherEvidence = z.infer<typeof otherSourceSchema>;
 export type Dua = z.infer<typeof duaSchema>;
 export type Collections = z.infer<typeof collectionsSchema>;
 export type SourceCopy = z.infer<typeof sourceCopySchema>;
+export type BuiltIn = z.infer<typeof builtInSchema>;
 export type GroupedSunnah = Sunnah & { group: ContentGroup };
 
 export type Content = {
@@ -237,4 +259,6 @@ export type Content = {
     other: OtherEvidence[];
   };
   collections: Collections;
+  /** Notes and evidence for the built-in reminders, from `built-in.yaml`. */
+  builtIn?: BuiltIn[];
 };

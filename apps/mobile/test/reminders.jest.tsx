@@ -25,6 +25,7 @@ jest.mock('@adwam/content/catalog', () => {
     { ...example, id: 'through-year', group: 'yearly', title: 'Through-year item', tier: 'inapp' },
     { ...example, id: 'hair-nails', group: 'yearly', month: 'dhul-hijjah', title: 'Hair and nails', tier: 'push', rules: ['requires-udhiyah'] },
     { ...example, id: 'disputed-item', group: 'disputed', title: 'Disputed item', tier: 'inapp', default: 'off' },
+    { ...example, id: 'qiyam', group: 'daily', title: 'Qiyām al-Layl', tier: 'push', default: 'inapp' },
   ] };
 }, { virtual: true });
 
@@ -113,7 +114,8 @@ it('gates hair and nails by the yearly answer and offers no Push for disputed it
   await fireEvent.press(screen.getByRole('button', { name: t('reminders.group.weekly') }));
   const yearly = () => screen.getByRole('button', { name: t('reminders.group.yearly') });
   // The prayer-time card always offers Push, so count the others.
-  const pushes = () => screen.queryAllByRole('radio', { name: t('reminders.push') }).length - 1;
+  // Each of the five prayers and Qiyām has its own Push option.
+  const pushes = () => screen.queryAllByRole('radio', { name: t('reminders.push') }).length - 6;
   await fireEvent.press(yearly());
   expect(screen.getByRole('header', { name: t('reminders.throughYear') })).toBeOnTheScreen();
   expect(pushes()).toBe(0);
@@ -128,25 +130,47 @@ it('gates hair and nails by the yearly answer and offers no Push for disputed it
   expect(screen.getByText(t('reminders.disputedOn', { count: 1 }).replace('in-app', 'in‑app'))).toBeOnTheScreen();
 });
 
-it('sets prayer-time reminders on their own, outside the presets', async () => {
+it('sets each prayer on its own, outside the presets', async () => {
   await renderReminders();
-  const prayers = () => choices('prayers');
-  expect(prayers().getByRole('radio', { name: t('reminders.off') })).toBeChecked();
+  const prayer = (name: string) => choices(`prayers-${name}`);
+  const names = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  for (const name of names) expect(prayer(name).getByRole('radio', { name: t('reminders.off') })).toBeChecked();
   expect(screen.getByText(prose(t('reminders.prayers.off')))).toBeOnTheScreen();
 
-  await fireEvent.press(prayers().getByRole('radio', { name: t('reminders.push') }));
-  expect(settingsStore.getState().value.reminders.choice).toEqual({ prayers: 'push' });
+  await fireEvent.press(prayer('fajr').getByRole('radio', { name: t('reminders.push') }));
+  expect(settingsStore.getState().value.reminders.choice).toEqual({ 'prayers.fajr': 'push' });
+  expect(screen.getByText(prose(t('reminders.prayers.mixed')))).toBeOnTheScreen();
+  expect(screen.getByText(t('reminders.plus', { text: t('reminders.daily', { count: 1 }) }))).toBeOnTheScreen();
+  expect(prayer('dhuhr').getByRole('radio', { name: t('reminders.off') })).toBeChecked();
+
+  for (const name of names.slice(1)) await fireEvent.press(prayer(name).getByRole('radio', { name: t('reminders.push') }));
   expect(screen.getByText(prose(t('reminders.prayers.push')))).toBeOnTheScreen();
   expect(screen.getByText(t('reminders.plus', { text: t('reminders.daily', { count: 5 }) }))).toBeOnTheScreen();
   expect(screen.getByRole('radio', { name: t('reminders.preferred') })).toBeChecked();
+  await fireEvent.press(prayer('isha').getByRole('radio', { name: t('reminders.inapp') }));
+  const perPrayer = { 'prayers.fajr': 'push', 'prayers.dhuhr': 'push', 'prayers.asr': 'push', 'prayers.maghrib': 'push', 'prayers.isha': 'inapp' };
+  expect(settingsStore.getState().value.reminders.choice).toEqual(perPrayer);
 
   await fireEvent.press(screen.getByRole('radio', { name: t('reminders.inappOnly') }));
   expect(screen.getByRole('radio', { name: t('reminders.inappOnly') })).toBeChecked();
-  expect(prayers().getByRole('radio', { name: t('reminders.push') })).toBeChecked();
-  expect(settingsStore.getState().value.reminders.choice).toEqual({ monthu: 'inapp', 'hair-nails': 'inapp', prayers: 'push' });
+  expect(prayer('fajr').getByRole('radio', { name: t('reminders.push') })).toBeChecked();
+  expect(settingsStore.getState().value.reminders.choice).toEqual({ monthu: 'inapp', 'hair-nails': 'inapp', ...perPrayer });
 
   await fireEvent.press(screen.getByRole('button', { name: t('reminders.prayers.title') }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/item/[id]', params: { id: 'prayers' } });
+});
+
+it('sets Qiyām al-Layl with the prayer times, In-app until chosen', async () => {
+  await renderReminders();
+  expect(choices('qiyam').getByRole('radio', { name: t('reminders.inapp') })).toBeChecked();
+  expect(screen.getByText(t('reminders.nightWhen'))).toBeOnTheScreen();
+  await fireEvent.press(choices('qiyam').getByRole('radio', { name: t('reminders.push') }));
+  expect(settingsStore.getState().value.reminders.choice).toEqual({ qiyam: 'push' });
+  expect(screen.getByText(new RegExp(t('reminders.night')))).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: t('reminders.inappOnly') }));
+  expect(settingsStore.getState().value.reminders.choice).toMatchObject({ qiyam: 'push' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Qiyām al-Layl' }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/item/[id]', params: { id: 'qiyam' } });
 });
 
 it('omits the Disputed group when no disputed reminders ship', async () => {
