@@ -118,6 +118,7 @@ The task ID goes at the end, for example `feat: speed and size (M6.4)`.
 - **Changing the number.** To use a different version, an agent adds a `Release-As: x.y.z` line to a commit, as release-please documents.
 - **The first release is `1.0.0`.** The changelog starts at the commit that adds release-please.
 - **Merging the Release PR** creates the `vx.y.z` tag and the GitHub Release, then starts the production run.
+- **Release content.** On the Release PR only, **Workspace checks** also runs the strict content check that the production server deploy runs. It fails while a Sunnah or built-in reminder is still in review, or evidence it uses has no reviewer. Other PRs skip it, because staging ships content in review. The check sees the content as of release-please's last update to the PR. release-please updates it after any change that appears in the changelog, but not after a `chore:`, `docs:`, `refactor:`, `test:`, `ci:` or `build:` one.
 - **Automatic checks.** release-please signs in as the **Adwam Release Please** GitHub App, not with GitHub's built-in token. When the built-in token opens or updates a PR, [GitHub holds that PR's checks until someone clicks **Approve workflows to run**](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs). With the app, the Release PR's checks start on their own.
 
 #### The Release Please GitHub App
