@@ -32,6 +32,7 @@ function response(actionIdentifier: string, identifier = id): NotificationRespon
 beforeEach(() => {
   jest.resetAllMocks();
   jest.spyOn(Date, 'now').mockReturnValue(time);
+  jest.mocked(dismissNotificationAsync).mockResolvedValue();
   settingsStore.getState().update((settings) => ({ ...settings, setupDone: true, location: {
     source: 'city', name: 'London', countryCode: 'GB', latitude: 51.5, longitude: -0.12, timeZone: 'Europe/London',
   } }));
@@ -83,4 +84,19 @@ it('dismisses an expired reminder when Later can no longer schedule it', async (
   expect(await handleReminderAction(response('later'))).toBe(false);
   expect(scheduleCalendarNotification).not.toHaveBeenCalled();
   expect(dismissNotificationAsync).toHaveBeenCalledWith(id);
+});
+
+it('removes the push before the reschedule starts', async () => {
+  const order: string[] = [];
+  jest.mocked(dismissNotificationAsync).mockImplementation(async () => { order.push('dismiss'); });
+  jest.mocked(syncSchedule).mockImplementation(async () => { order.push('reschedule'); });
+  expect(await handleReminderAction(response('done'))).toBe(true);
+  expect(order).toEqual(['dismiss', 'reschedule']);
+});
+
+it('still reschedules when the push cannot be removed', async () => {
+  jest.mocked(dismissNotificationAsync).mockRejectedValue(new Error('receiver unavailable'));
+  expect(await handleReminderAction(response('done'))).toBe(true);
+  expect(trackersStore.getState().value.done[doneKey]).toBe(true);
+  expect(syncSchedule).toHaveBeenCalledTimes(1);
 });

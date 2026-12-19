@@ -31,6 +31,11 @@ export function handleReminderAction(response: NotificationResponse): Promise<bo
   return next;
 }
 
+/**
+ * The push leaves as soon as the tick is saved, and rescheduling comes after. Every expo-notifications call is a
+ * broadcast to the app's own receiver, and a reschedule makes dozens of them. A push that waited for them seemed to
+ * ignore Done for seconds, and Android can pause a closed app's background work before it ends.
+ */
 async function applyAction(identifier: string, action: 'done' | 'later', doneKey?: string) {
   const { settings, trackers, serverCache } = deviceStores;
   const prefs = settings.getState().value;
@@ -42,7 +47,10 @@ async function applyAction(identifier: string, action: 'done' | 'later', doneKey
       current.update((value) => editTick(value, { kind: 'done', key: doneKey }, true).next);
       changed = true;
     }
-  } else if (action === 'later') {
+  }
+  // A failed removal doesn't stop the reschedule, which also removes finished prayer pushes.
+  await dismissNotificationAsync(identifier).catch(() => {});
+  if (action === 'later') {
     const existing = await getAllScheduledNotificationsAsync();
     if (!existing.some((request) => request.identifier === identifier + snoozeSuffix)) {
       const state = selectReminderState(settings.getState().value, trackers.getState().value, serverCache.getState().value, reminderCatalog);
@@ -54,6 +62,5 @@ async function applyAction(identifier: string, action: 'done' | 'later', doneKey
     }
   }
   if (changed) await syncSchedule();
-  await dismissNotificationAsync(identifier);
   return changed;
 }
