@@ -206,7 +206,7 @@ Details:
 
 ### Location and places
 
-- **Use my location** asks for approximate location while the app is in use, and reads it again at each launch.
+- **Use my location** asks for approximate location while the app is in use. It reads it again, without asking, at launch and each time the app comes back to the front, at most once every 15 minutes after it finds a place. A place found after the user picked a city by hand is dropped. If the new place is in another country, the prayer method changes to that country's suggestion, unless the user picked a different method.
 - **The app includes a city list** from GeoNames, with every city of more than 15,000 people. That's about 1–2 MB. It powers the city search, and the nearest city gives Today its city name, the country and the time zone. Search works offline and sends nothing anywhere. GeoNames data is licensed CC BY 4.0, so About credits it.
 - **The weather area** is the position rounded to a 0.1° grid, about 10 km across, computed on the phone. Exact coordinates never leave the phone.
 

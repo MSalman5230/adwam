@@ -5,6 +5,7 @@ import { ScreenRecovery } from '../components/ScreenRecovery';
 import { useNotificationRouting } from '../navigation/useNotificationRouting';
 import { useUsageScreens } from '../navigation/useUsageScreens';
 import { startCrashReporting } from '../services/crash-reporting';
+import { useLocationLifecycle } from '../services/location-lifecycle';
 import { useNotificationLifecycle } from '../services/notification-lifecycle';
 import { useServerSyncLifecycle } from '../services/server-sync-lifecycle';
 import { useForegroundClock, useReminderStores } from '../state/useClock';
@@ -49,6 +50,7 @@ export default function RootLayout() {
   useForegroundClock();
   useNotificationLifecycle();
   useServerSyncLifecycle();
+  useLocationLifecycle();
   useUsageScreens();
   return (
     <ThemeProvider>
