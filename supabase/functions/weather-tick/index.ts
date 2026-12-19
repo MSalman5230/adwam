@@ -1,6 +1,8 @@
 import { serviceClient, serveJob, triggerPushSender } from '../_lib/job-runtime.ts';
 import { decidePushes } from '../_shared/core.mjs';
-import { type Area, getForecast, planForecast, type Thresholds } from './forecast.ts';
+import {
+  type Area, ForecastError, forecastFailureMatters, getForecast, lastingFailure, planForecast, type Thresholds,
+} from './forecast.ts';
 
 type Database = ReturnType<typeof serviceClient>;
 type ReportError = (operation: string) => void;
@@ -12,12 +14,20 @@ async function updateArea(db: Database, area: Area, thresholds: Thresholds, coun
   let forecast;
   try {
     forecast = await getForecast(area, thresholds);
-  } catch {
+  } catch (failure) {
     counts.failed += 1;
-    report('forecast fetch failed');
-    const { error } = await db.from('areas').update({ next_fetch_at: new Date(Date.now() + 30 * 60_000).toISOString() })
-      .eq('id', area.id).eq('next_fetch_at', area.lease);
+    const reason = failure instanceof ForecastError ? failure.reason : 'invalid response';
+    // The area keeps its stored forecast and tries again in 30 minutes.
+    const { data, error } = await db.from('areas').update({ next_fetch_at: new Date(Date.now() + 30 * 60_000).toISOString() })
+      .eq('id', area.id).eq('next_fetch_at', area.lease).select('forecast_at').maybeSingle();
     if (error) report('forecast retry scheduling failed');
+    // No row means another run has taken the area, so its stored forecast isn't known here.
+    const matters = error || (data ? forecastFailureMatters(reason, data.forecast_at, Date.now()) : lastingFailure(reason));
+    if (matters) {
+      report(`forecast fetch failed (${reason})`);
+    } else {
+      console.warn(`weather-tick: forecast fetch failed (${reason}), retrying in 30 minutes`);
+    }
     return;
   }
   const now = Date.now();

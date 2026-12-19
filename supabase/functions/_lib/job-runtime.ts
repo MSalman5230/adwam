@@ -44,7 +44,8 @@ export function errorReporter(job: string) {
     for (const operation of operations) {
       // Only static operation names reach logs or Sentry.
       console.error(`${job}: ${operation}`);
-      if (dsn) Sentry.captureException(new Error(`${job}: ${operation}`));
+      // Every report has this same stack, so group by job and operation instead.
+      if (dsn) Sentry.captureException(new Error(`${job}: ${operation}`), { fingerprint: [job, operation] });
     }
     if (dsn) await Sentry.flush(2000);
   };

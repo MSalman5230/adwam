@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { sendExpoPushes, type PushMessage } from '../functions/_lib/expo-push.ts';
-import { getForecast, planForecast } from '../functions/weather-tick/forecast.ts';
+import {
+  ForecastError, forecastFailureMatters, getForecast, lastingFailure, planForecast,
+} from '../functions/weather-tick/forecast.ts';
 import { simulateLocalRain, withLocalInstall } from './local-install.ts';
 import forecastFixture from './fixtures/open-meteo-berlin.json' with { type: 'json' };
 import ticketsFixture from './fixtures/expo-tickets.json' with { type: 'json' };
@@ -18,6 +20,45 @@ Deno.test('the recorded forecast yields rain events and a faster fetch', async (
   const plan = planForecast(forecast, area, thresholds, Date.parse('2026-11-22T00:00:00Z'));
   assert.deepEqual(plan.events.map((event) => event.kind), ['rain-start', 'rain-stop']);
   assert.equal(plan.nextFetch, '2026-11-22T00:30:00.000Z');
+});
+
+Deno.test('a failed forecast request names a fixed reason', async () => {
+  const area = { id: '525:134', latitude: 52.5, longitude: 13.4, lease: '' };
+  const thresholds = { dryDays: 7, heavyRainMmPerHour: 7.6, windCardKmh: 60, windPushKmh: 75 };
+  const cases: [string, () => Promise<Response>][] = [
+    ['timed out', () => Promise.reject(new DOMException('Signal timed out.', 'TimeoutError'))],
+    ['unreachable', () => Promise.reject(new TypeError('error sending request'))],
+    ['rate limited', () => Promise.resolve(Response.json({ error: true }, { status: 429 }))],
+    ['server error', () => Promise.resolve(new Response('Bad gateway', { status: 502 }))],
+    ['rejected', () => Promise.resolve(Response.json({ error: true }, { status: 400 }))],
+    ['invalid response', () => Promise.resolve(new Response('<html>', { status: 200 }))],
+    ['invalid response', () => Promise.resolve(Response.json({ ...forecastFixture, minutely_15: null }))],
+  ];
+  for (const [reason, request] of cases) {
+    await assert.rejects(getForecast(area, thresholds, request), (error) => {
+      assert.ok(error instanceof ForecastError);
+      assert.equal(error.reason, reason);
+      return true;
+    });
+  }
+});
+
+Deno.test('a passing forecast failure matters only once the stored forecast is old', () => {
+  const now = Date.parse('2026-12-07T08:30:00Z');
+  assert.equal(forecastFailureMatters('timed out', '2026-12-07T06:00:00Z', now), false);
+  assert.equal(forecastFailureMatters('server error', '2026-12-07T04:30:00Z', now), false);
+  assert.equal(forecastFailureMatters('rate limited', '2026-12-07T04:29:59Z', now), true);
+  assert.equal(forecastFailureMatters('unreachable', null, now), true);
+  assert.equal(forecastFailureMatters('rejected', '2026-12-07T08:00:00Z', now), true);
+  assert.equal(forecastFailureMatters('invalid response', '2026-12-07T08:00:00Z', now), true);
+});
+
+Deno.test('only a rejected request or a changed reply is a lasting failure', () => {
+  assert.deepEqual(
+    (['timed out', 'unreachable', 'rate limited', 'server error', 'rejected', 'invalid response'] as const)
+      .filter(lastingFailure),
+    ['rejected', 'invalid response'],
+  );
 });
 
 const message: PushMessage = {
