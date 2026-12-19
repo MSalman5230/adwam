@@ -21,9 +21,38 @@ type Series = {
 
 type Event = { id: string; weather: string; start: number; end: number; firstRain?: boolean; pushAt?: number };
 
+// Fixed reasons, so a failure can reach logs and Sentry without any response text.
+export type ForecastFailure = 'timed out' | 'unreachable' | 'rate limited' | 'server error' | 'rejected' | 'invalid response';
+
+export class ForecastError extends Error {
+  constructor(readonly reason: ForecastFailure) {
+    super(`Forecast ${reason}`);
+  }
+}
+
 const hour = 60 * 60 * 1000;
 const hourly = ['precipitation', 'rain', 'showers', 'weather_code', 'wind_gusts_10m', 'cloud_cover'] as const;
 const minutely = ['precipitation', 'weather_code', 'wind_gusts_10m'] as const;
+// Open-Meteo usually answers the next request after these.
+const passing = new Set<ForecastFailure>(['timed out', 'unreachable', 'rate limited', 'server error']);
+// Longer than the three-hour calm schedule plus two 30-minute retries.
+const staleAfter = 4 * hour;
+
+function lostResponse(error: unknown): ForecastFailure {
+  return error instanceof DOMException && error.name === 'TimeoutError' ? 'timed out' : 'unreachable';
+}
+
+// A rejected request or a changed reply won't fix itself.
+export function lastingFailure(reason: ForecastFailure) {
+  return !passing.has(reason);
+}
+
+// A passing failure only matters once the area's stored forecast is missing or old.
+export function forecastFailureMatters(reason: ForecastFailure, forecastAt: string | null, now: number) {
+  if (lastingFailure(reason)) return true;
+  const fetched = forecastAt === null ? NaN : Date.parse(forecastAt);
+  return !Number.isFinite(fetched) || now - fetched > staleAfter;
+}
 
 function series(data: unknown, fields: readonly (keyof Series)[]): Series {
   if (typeof data !== 'object' || data === null) throw new Error('Missing forecast series');
@@ -58,12 +87,26 @@ export async function getForecast(area: Area, thresholds: Thresholds, request = 
     precipitation_unit: 'mm',
     wind_speed_unit: 'kmh',
   });
-  const response = await request(`https://api.open-meteo.com/v1/forecast?${query}`, {
-    signal: AbortSignal.timeout(6000),
+  let response: Response;
+  try {
+    response = await request(`https://api.open-meteo.com/v1/forecast?${query}`, {
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch (error) {
+    throw new ForecastError(lostResponse(error));
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new ForecastError(response.status === 429 ? 'rate limited' : response.status >= 500 ? 'server error' : 'rejected');
+  }
+  const data = await response.json().catch((error) => {
+    throw new ForecastError(error instanceof SyntaxError ? 'invalid response' : lostResponse(error));
   });
-  if (!response.ok) throw new Error('Forecast request failed');
-  const data = await response.json();
-  return { hourly: series(data?.hourly, hourly), minutely_15: series(data?.minutely_15, minutely) };
+  try {
+    return { hourly: series(data?.hourly, hourly), minutely_15: series(data?.minutely_15, minutely) };
+  } catch {
+    throw new ForecastError('invalid response');
+  }
 }
 
 export function planForecast(forecast: Awaited<ReturnType<typeof getForecast>>, area: Area, thresholds: Thresholds, now: number) {

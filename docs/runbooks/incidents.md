@@ -8,6 +8,14 @@ Identify the project and record the UTC interval, the last healthy run, links to
 2. If an entry is missing, run the staging scheduler setup. A successful cron run only means it queued the HTTP request. Check the function's invocation logs in Supabase to identify its response. If it returns 401, confirm that the Vault URL is for staging and set the staging Edge Function secret `ADWAM_JOB_KEY` to the actual value of `adwam_job_key` in Vault. Don't use the Vault item's name or ID, surrounding quotes, or a `Bearer` prefix. [Scheduler setup](../development-setup.md#server-secrets-supabase-edge-function-secrets-per-project)
 3. After restoring the failing dependency, wait for the next quarter-hour. Verify a finished tick with a plausible fetch count. Simulate staging rain and confirm the weather card, and the push when Android messaging credentials are available.
 
+## Forecast fetch failed
+
+Sentry shows `weather-tick: forecast fetch failed (<reason>)`. The area keeps its last forecast and tries again 30 minutes later. Open-Meteo sometimes misses a request, so a `timed out`, `unreachable`, `rate limited` or `server error` failure reaches Sentry only when the area has no forecast or its forecast is more than 4 hours old. Failures that don't reach Sentry show as warnings in the Edge Function logs.
+
+1. `rejected` or `invalid response` means Open-Meteo refused the request or changed its reply. Compare the request in `supabase/functions/weather-tick/forecast.ts` with the [Open-Meteo forecast API](https://open-meteo.com/en/docs).
+2. For the other reasons, check the recent `weather-tick` rows in `job_runs`. A `failed` count close to `areas` in every run means Open-Meteo is down or is limiting Supabase's shared addresses. `rate limited` also follows a spent daily allowance.
+3. Resolve the Sentry issue after a run with no failures.
+
 ## Open-Meteo budget spent
 
 1. Compare the UTC day’s reserved calls with the configured cap. Review recent fetch counts, due areas and forecast failures before making another request.
